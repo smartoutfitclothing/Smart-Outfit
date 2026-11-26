@@ -1732,15 +1732,64 @@
         }
       };
 
+      const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxzriusbJlXDF41l_jYKIUKNGSs0w_Sea3N12qthRFfX7068E-o1B0GnMRybrcjLIBr/exec";
+
       const handleOrderStatusChange = (docKey, newStatus) => {
-        const updated = orders.map(o => (o.id === docKey || o.orderId === docKey) ? { ...o, status: newStatus } : o);
+        const targetOrder = orders.find(o => o.id === docKey || o.orderId === docKey);
+        const willSyncToSheet = newStatus === "Confirmed" && targetOrder && !targetOrder.syncedToSheet;
+
+        const updated = orders.map(o => (o.id === docKey || o.orderId === docKey) ? {
+          ...o,
+          status: newStatus,
+          ...(willSyncToSheet ? { syncedToSheet: true } : {})
+        } : o);
+
         setOrders(updated);
         try { sessionStorage.setItem("so_admin_orders_cache", JSON.stringify(updated)); } catch {}
+
         if (db) {
-          db.collection("orders").doc(docKey).update({ status: newStatus }).catch(() => {});
+          const updatePayload = { status: newStatus };
+          if (willSyncToSheet) updatePayload.syncedToSheet = true;
+          db.collection("orders").doc(docKey).update(updatePayload).catch(() => {});
           db.collection("smart_outfit_tracking").doc(String(docKey).toUpperCase()).set({ status: newStatus }, { merge: true }).catch(() => {});
         }
-        notify(`Status: ${newStatus}`);
+
+        if (willSyncToSheet && GOOGLE_SHEET_WEBHOOK_URL.startsWith("https://")) {
+          const items = Array.isArray(targetOrder.items) ? targetOrder.items : [];
+          const uniqueProducts = [...new Set(items.map(i => i.nameEn || "Cargo"))].join(" + ");
+          const allSizes = items.map(i => i.size || "").filter(Boolean).join(" + ");
+          const allColors = items.map(i => i.color || "").filter(Boolean).join(" + ");
+          const totalQty = items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+
+          const sheetPayload = {
+            name: targetOrder.customer?.name || "",
+            phone: targetOrder.customer?.phone || targetOrder.customerPhone || "",
+            email: targetOrder.customer?.email || "",
+            address: targetOrder.customer?.address || "",
+            zone: targetOrder.customer?.zone === "outside" ? "Outside" : "Dhaka",
+            product: uniqueProducts,
+            size: allSizes,
+            color: allColors,
+            qty: totalQty,
+            total: Number(targetOrder.subtotal) || 0,
+            deliveryCharge: Number(targetOrder.deliveryCharge) || 0,
+            cod: Number(targetOrder.grandTotal) || 0,
+            orderTaker: currentAdminProfile?.name || "Website"
+          };
+
+          fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(sheetPayload)
+          }).then(() => {
+            notify("✓ Confirmed & Sent to Google Sheet!");
+          }).catch(() => {
+            notify("Status: Confirmed (Sheet sync failed)");
+          });
+        } else {
+          notify(`Status: ${newStatus}`);
+        }
       };
 
       const handleDeleteOrder = (docKey) => {
