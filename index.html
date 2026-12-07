@@ -68,8 +68,18 @@
       font-size: 16px !important;
     }
 
+    /* Interactive Button & Click Micro-Motion */
     button, a, label {
       touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled), a:active, .click-motion:active {
+      transform: scale(0.95);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
     }
 
     .brand-wordmark {
@@ -95,6 +105,30 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Brand Motion Logo Preloader Animations */
+    @keyframes brandPulseRing {
+      0% { transform: scale(0.88); opacity: 0.85; }
+      70% { transform: scale(1.38); opacity: 0; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    @keyframes brandLogoBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    @keyframes brandProgressSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    .motion-ring {
+      animation: brandPulseRing 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+    }
+    .motion-logo-box {
+      animation: brandLogoBreathe 2s ease-in-out infinite;
+    }
+    .motion-bar-fill {
+      animation: brandProgressSlide 1.3s ease-in-out infinite;
+    }
+
     #root:empty {
       min-height: 100vh;
       background-color: #FAF7F2;
@@ -111,7 +145,6 @@
 
     const html = htm.bind(h);
 
-    // Prevent Clickjacking / Frame Embedding
     try {
       if (window.top !== window.self) {
         window.top.location = window.self.location;
@@ -142,12 +175,10 @@
       if (window.firebase) {
         db = window.firebase.firestore();
         auth = window.firebase.auth();
-        // Enable IndexedDB Local Persistence for 3x Faster Repeat Loads
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
       }
     } catch (e) { console.warn("Firebase init notice:", e); }
 
-    // Lazy Loader for html2pdf (Saves 300KB on Initial Page Load)
     const ensureHtml2PdfLoaded = () => {
       return new Promise((resolve) => {
         if (window.html2pdf) return resolve(window.html2pdf);
@@ -166,7 +197,11 @@
       if (logoUrl) {
         return html`<img src=${logoUrl} alt=${brandName} crossorigin="anonymous" class="${sizeClass} object-contain rounded-full flex-shrink-0 bg-white border border-[#E6DFD3]/60" />`;
       }
-      return html`<div class="${sizeClass} rounded-full bg-[#F3EFE8] border border-[#E6DFD3] flex-shrink-0"></div>`;
+      return html`
+        <div class="${sizeClass} rounded-full bg-[#7C2517] text-[#FAF7F2] border border-[#E6DFD3] flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+          S
+        </div>
+      `;
     };
 
     const IconSearch = () => html`<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
@@ -182,6 +217,7 @@
     const IconTrash = () => html`<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
     const IconLink = () => html`<svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
     const IconShield = () => html`<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+    const IconZoom = () => html`<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>`;
     const IconGoogle = () => html`<svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>`;
 
     const IconFacebook = () => html`<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`;
@@ -191,7 +227,7 @@
     const IconLinkedin = () => html`<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>`;
 
     // ============================================================================
-    // 3. SECURITY HELPERS, DATE HELPERS, ROLE PRESETS & DATA MASKING ENGINE
+    // 3. HELPERS, STOCK ENGINE, PRODUCT DELIVERY ENGINE & ROLE PRESETS
     // ============================================================================
     const FIVE_MAIN_CATEGORIES = ["MEN", "WOMEN", "KIDS", "WINTER", "COMBO"];
 
@@ -216,6 +252,33 @@
         tabs: ["dashboard", "orders", "products", "categories", "branding", "marketing", "settings"],
         canDelete: true
       }
+    };
+
+    const isStrictTrue = (val) => val === true || val === "true";
+
+    // COLOR & SIZE-WISE LIVE STOCK ENGINE
+    const getSizeStock = (colorObj, sizeStr) => {
+      if (!colorObj) return 0;
+      if (isStrictTrue(colorObj.stockOut)) return 0;
+      const sz = String(sizeStr || "").trim();
+      if (colorObj.sizeStocks && typeof colorObj.sizeStocks === "object" && colorObj.sizeStocks[sz] !== undefined && colorObj.sizeStocks[sz] !== "") {
+        return Math.max(0, Number(colorObj.sizeStocks[sz]) || 0);
+      }
+      // Fallback default stock for existing running products until admin sets custom numbers
+      return 30;
+    };
+
+    const getColorTotalStock = (colorObj) => {
+      if (!colorObj || isStrictTrue(colorObj.stockOut)) return 0;
+      const sizes = (colorObj.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+      if (sizes.length === 0) return getSizeStock(colorObj, "Free Size");
+      return sizes.reduce((sum, sz) => sum + getSizeStock(colorObj, sz), 0);
+    };
+
+    const getProductTotalStock = (prod) => {
+      if (!prod || isStrictTrue(prod.isStockOut)) return 0;
+      if (!Array.isArray(prod.colors) || prod.colors.length === 0) return 0;
+      return prod.colors.reduce((sum, c) => sum + getColorTotalStock(c), 0);
     };
 
     const getLocalYYYYMMDD = (dateObj = new Date()) => {
@@ -311,7 +374,7 @@
       outsideDhaka: 135,
       globalFreeDelivery: false,
       minSpendFreeDelivery: 1000,
-      enableMinSpendRule: true,
+      enableMinSpendRule: false,
       emailWebhookUrl: "",
       facebookUrl: "https://www.facebook.com/smartoutfit",
       youtubeUrl: "https://www.youtube.com/@smartoutfit",
@@ -341,7 +404,6 @@
              String(url).includes("photo-1576995853123");
     };
 
-    // Fast WebP/JPEG Image Compressor with File-Type Security Validation
     const compressImageSafe = (file, maxWidth = 720, quality = 0.74) => {
       return new Promise((resolve) => {
         if (!file || !file.type || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
@@ -393,8 +455,6 @@
     };
 
     const isValidBdMobile = (phone) => /^01[3-9]\d{8}$/.test(String(phone || "").trim());
-
-    const isStrictTrue = (val) => val === true || val === "true";
 
     const getMetaCookiesAndClickId = () => {
       let fbp = localStorage.getItem("so_meta_fbp") || "";
@@ -464,21 +524,25 @@
       return `${cleanName}-${prod.id}`;
     };
 
+    // SHORT & CLEAN PRODUCT LINK FOR ADS (?p=SO-xxxx)
     const getProductDirectAdUrl = (prod) => {
       if (!prod) return window.location.origin + window.location.pathname;
-      const slug = makeProductSlug(prod);
-      return `${window.location.origin}${window.location.pathname}?product=${encodeURIComponent(slug)}`;
+      const shortCode = prod.id || prod.sku || makeProductSlug(prod);
+      return `${window.location.origin}${window.location.pathname}?p=${encodeURIComponent(shortCode)}`;
     };
 
+    // 100% BACKWARD COMPATIBLE MATCHER (Supports both new ?p= and old ?product= links)
     const matchProductFromParam = (paramStr, list) => {
       if (!paramStr || !Array.isArray(list)) return null;
       const clean = decodeURIComponent(paramStr).trim();
+      const cleanLow = clean.toLowerCase();
       return list.find(p =>
         p.id === clean ||
         p.sku === clean ||
+        String(p.id).toLowerCase() === cleanLow ||
+        String(p.sku).toLowerCase() === cleanLow ||
         makeProductSlug(p) === clean ||
-        clean.endsWith(`-${p.id}`) ||
-        clean.toLowerCase() === String(p.id).toLowerCase()
+        clean.endsWith(`-${p.id}`)
       ) || null;
     };
 
@@ -486,7 +550,7 @@
     // 4. MAIN APPLICATION
     // ============================================================================
     function SmartOutfitApp() {
-      const [view, setView] = useState("store"); // store | product | checkout | track | profile | adminLogin | admin
+      const [view, setView] = useState("store");
       const [activeMainCat, setActiveMainCat] = useState("ALL");
       const [activeSubCat, setActiveSubCat] = useState("ALL");
       const [hoveredMainCat, setHoveredMainCat] = useState(null);
@@ -499,6 +563,11 @@
       const [capiTestStatus, setCapiTestStatus] = useState("");
       const [showPromoModal, setShowPromoModal] = useState(false);
       const [submittingOrderBusy, setSubmittingOrderBusy] = useState(false);
+
+      // Image Zoom States (Hover Magnifier + Fullscreen Modal)
+      const [zoomModalPhoto, setZoomModalPhoto] = useState("");
+      const [zoomScale, setZoomScale] = useState(1.8);
+      const [hoverZoomPos, setHoverZoomPos] = useState({ active: false, x: 50, y: 50 });
 
       useEffect(() => {
         try {
@@ -546,7 +615,6 @@
 
       const [storeSyncing, setStoreSyncing] = useState(() => products.length === 0);
 
-      // Instant Admin Order Cache for 0.1s Admin Panel Load
       const [orders, setOrders] = useState(() => {
         try {
           const cached = sessionStorage.getItem("so_admin_orders_cache");
@@ -595,33 +663,31 @@
         email: loggedInCustomer?.email || "",
         address: loggedInCustomer?.address || "",
         zone: loggedInCustomer?.zone === "outside" ? "outside" : "inside",
+        note: "",
         botTrap: ""
       }));
       const [phoneError, setPhoneError] = useState("");
       const [confirmedOrder, setConfirmedOrder] = useState(null);
       const [downloadingPdf, setDownloadingPdf] = useState(false);
 
-      // Single-Box Easy Tracking States
       const [trackQueryInput, setTrackQueryInput] = useState("");
       const [trackedParcelResult, setTrackedParcelResult] = useState(null);
       const [trackErrorMsg, setTrackErrorMsg] = useState("");
       const [trackLoading, setTrackLoading] = useState(false);
 
-      // GOOGLE SUPER ADMIN & RBAC TEAM STATES
       const [googleAdminUser, setGoogleAdminUser] = useState(null);
       const [authLoading, setAuthLoading] = useState(true);
       const [adminAuthError, setAdminAuthError] = useState("");
       const [adminTab, setAdminTab] = useState("dashboard");
 
-      // CALENDAR & DATE FILTER STATES FOR DASHBOARD
-      const [reportFilterMode, setReportFilterMode] = useState("ALL"); // ALL | TODAY | YESTERDAY | DATE | MONTH | RANGE
+      const [reportFilterMode, setReportFilterMode] = useState("ALL");
       const [selectedDateFilter, setSelectedDateFilter] = useState(() => getLocalYYYYMMDD());
       const [monthFilter, setMonthFilter] = useState(() => getLocalYYYYMMDD().slice(0, 7));
       const [rangeStartFilter, setRangeStartFilter] = useState(() => getLocalYYYYMMDD());
       const [rangeEndFilter, setRangeEndFilter] = useState(() => getLocalYYYYMMDD());
       const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
+      const [orderSearchQuery, setOrderSearchQuery] = useState("");
 
-      // New Team Member Form State
       const [newMemberForm, setNewMemberForm] = useState({
         email: "",
         name: "",
@@ -629,8 +695,8 @@
         tabs: ["orders"],
         canDelete: false
       });
+      const [editingTeamEmail, setEditingTeamEmail] = useState(null);
 
-      // Admin Editor States
       const [editingProduct, setEditingProduct] = useState(null);
       const [savingProductBusy, setSavingProductBusy] = useState(false);
       const [colorUrlInputs, setColorUrlInputs] = useState({});
@@ -643,7 +709,49 @@
         setTimeout(() => setToast(""), 3000);
       };
 
-      // Promotional Popup Session Trigger
+      // Keep selectedProduct synced with live stock updates in products array
+      useEffect(() => {
+        if (selectedProduct) {
+          const fresh = products.find(p => p.id === selectedProduct.id);
+          if (fresh) setSelectedProduct(fresh);
+        }
+      }, [products]);
+
+      // Dynamic Homepage Organization + ItemList JSON-LD Schema for Google SEO
+      useEffect(() => {
+        if (view === "store" && products.length > 0) {
+          const schemaEl = document.getElementById("dynamic-json-ld");
+          if (schemaEl) {
+            schemaEl.textContent = JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "ClothingStore",
+                  "name": settings.brandName || "SMART OUTFIT",
+                  "url": window.location.origin + window.location.pathname,
+                  "telephone": settings.whatsapp || "01347204058",
+                  "address": {
+                    "@type": "PostalAddress",
+                    "streetAddress": settings.addressEn,
+                    "addressLocality": "Dhaka",
+                    "addressCountry": "BD"
+                  }
+                },
+                {
+                  "@type": "ItemList",
+                  "itemListElement": products.slice(0, 16).map((p, i) => ({
+                    "@type": "ListItem",
+                    "position": i + 1,
+                    "url": getProductDirectAdUrl(p),
+                    "name": p.nameEn
+                  }))
+                }
+              ]
+            });
+          }
+        }
+      }, [view, products, settings.brandName]);
+
       useEffect(() => {
         if (!storeSyncing && isStrictTrue(settings.promoPopupEnabled) && settings.promoPopupImage && view === "store") {
           const alreadyDismissed = sessionStorage.getItem("so_promo_dismissed");
@@ -660,7 +768,6 @@
         try { sessionStorage.setItem("so_promo_dismissed", "1"); } catch {}
       };
 
-      // Check Current Logged-in Google User's Role & Permissions
       const currentAdminProfile = useMemo(() => {
         if (!googleAdminUser || !googleAdminUser.email) return null;
         const email = googleAdminUser.email.trim().toLowerCase();
@@ -789,9 +896,6 @@
         }
       };
 
-      // ============================================================================
-      // INDIVIDUAL FIRESTORE DOCUMENTS FOR PRODUCTS (NO 1MB LIMIT)
-      // ============================================================================
       const syncProductListPersistently = async (updatedProducts, changedProduct = null, deletedId = null) => {
         try { localStorage.setItem("so_v4_products", JSON.stringify(updatedProducts)); } catch {}
         if (!db) return true;
@@ -816,6 +920,7 @@
             mainCategory: p.mainCategory,
             subCategory: p.subCategory,
             isBestSeller: Boolean(p.isBestSeller),
+            isStockOut: isStrictTrue(p.isStockOut),
             regularPrice: Number(p.regularPrice) || 0,
             discountPrice: Number(p.discountPrice) || 0,
             freeDelivery: isStrictTrue(p.freeDelivery)
@@ -834,12 +939,59 @@
         }
       };
 
+      // Automatically Deduct or Restore Color/Size Stock on Order Placement or Cancellation
+      const adjustInventoryForOrderItems = async (orderItems, direction = -1) => {
+        if (!Array.isArray(orderItems) || orderItems.length === 0) return;
+        const nextProducts = JSON.parse(JSON.stringify(products));
+        const changedProds = [];
+
+        orderItems.forEach(item => {
+          const pIdx = nextProducts.findIndex(p => p.id === item.productId || p.sku === item.sku);
+          if (pIdx === -1) return;
+          const prod = nextProducts[pIdx];
+          if (!Array.isArray(prod.colors)) return;
+
+          const cIdx = prod.colors.findIndex(c => (c.name || "").trim().toLowerCase() === (item.color || "").trim().toLowerCase());
+          const targetColor = prod.colors[cIdx > -1 ? cIdx : 0];
+          if (!targetColor) return;
+
+          if (!targetColor.sizeStocks || typeof targetColor.sizeStocks !== "object") {
+            targetColor.sizeStocks = {};
+            const allSz = (targetColor.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+            allSz.forEach(s => { targetColor.sizeStocks[s] = 30; });
+          }
+
+          const szKey = String(item.size || "").trim();
+          const currentQty = getSizeStock(targetColor, szKey);
+          const itemQty = Math.max(1, Number(item.qty) || 1);
+          const updatedQty = Math.max(0, currentQty + (direction * itemQty));
+          targetColor.sizeStocks[szKey] = updatedQty;
+
+          if (!changedProds.some(cp => cp.id === prod.id)) {
+            changedProds.push(prod);
+          }
+        });
+
+        if (changedProds.length > 0) {
+          setProducts(nextProducts);
+          try { localStorage.setItem("so_v4_products", JSON.stringify(nextProducts)); } catch {}
+          if (db) {
+            for (const cp of changedProds) {
+              db.collection("smart_outfit_products").doc(String(cp.id)).set({
+                ...cp,
+                updatedAt: new Date().toISOString()
+              }).catch(() => {});
+            }
+          }
+        }
+      };
+
       const setCleanBrowserUrl = (nextView, prod = null, cat = null) => {
         try {
           const basePath = window.location.pathname;
           if (nextView === "product" && prod) {
-            const slug = makeProductSlug(prod);
-            window.history.pushState({ view: "product", id: prod.id }, "", `${basePath}?product=${encodeURIComponent(slug)}`);
+            const shortCode = prod.id || prod.sku || makeProductSlug(prod);
+            window.history.pushState({ view: "product", id: prod.id }, "", `${basePath}?p=${encodeURIComponent(shortCode)}`);
           } else if (nextView === "checkout") {
             window.history.pushState({ view: "checkout" }, "", `${basePath}#checkout`);
           } else if (nextView === "store" && cat && cat !== "ALL") {
@@ -854,7 +1006,7 @@
         const resolveUrlRoute = () => {
           const hash = window.location.hash || "";
           const params = new URLSearchParams(window.location.search);
-          const prodParam = params.get("product");
+          const prodParam = params.get("p") || params.get("product");
           const catParam = params.get("category");
 
           if (hash === "#admin") {
@@ -901,11 +1053,12 @@
 
         resolveUrlRoute();
         const onPopState = () => {
+          const params = new URLSearchParams(window.location.search);
           if (window.location.hash === "#admin") {
             setView(adminAuthenticated ? "admin" : "adminLogin");
           } else if (window.location.hash === "#checkout") {
             setView("checkout");
-          } else if (new URLSearchParams(window.location.search).get("product")) {
+          } else if (params.get("p") || params.get("product")) {
             resolveUrlRoute();
           } else {
             setView("store");
@@ -962,7 +1115,7 @@
         }
       }, [settings.metaPixelId, settings.ga4Id, settings.googleAdsId]);
 
-      // QUOTA OPTIMIZED MARKETING TRACKER
+      // QUOTA OPTIMIZED MARKETING TRACKER (100% SAFE FOR RUNNING ADS)
       const fireMarketingEvent = async (eventName, payload = {}, userInfo = {}) => {
         const eventId = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const source = getTrafficSource();
@@ -1134,14 +1287,13 @@
         fireMarketingEvent("PageView", {});
       }, []);
 
-      // FAST STREAMLINED STORE LOADER (Loads Settings & Products Concurrently)
+      // FAST STREAMLINED STORE LOADER
       useEffect(() => {
         if (!db) {
           setStoreSyncing(false);
           return;
         }
 
-        // Load Settings Immediately
         db.collection("smart_outfit_store").doc("settings").get()
           .then(settingsDoc => {
             if (settingsDoc && settingsDoc.exists && settingsDoc.data()?.items) {
@@ -1168,7 +1320,6 @@
             }
           }).catch(() => {});
 
-        // Load Products Directly from `smart_outfit_products`
         db.collection("smart_outfit_products").get()
           .then(indivSnap => {
             const list = [];
@@ -1186,7 +1337,6 @@
               try { localStorage.setItem("so_v4_products", JSON.stringify(list)); } catch {}
               setStoreSyncing(false);
             } else {
-              // Fallback only if smart_outfit_products is empty
               db.collection("smart_outfit_store").doc("products").get()
                 .then(mainDoc => {
                   if (mainDoc && mainDoc.exists && Array.isArray(mainDoc.data()?.items)) {
@@ -1202,7 +1352,6 @@
           }).catch(() => setStoreSyncing(false));
       }, []);
 
-      // Fetch Orders ONLY when Google Admin / Staff is Authenticated + Cache Locally for Instant View
       useEffect(() => {
         if (!db || !adminAuthenticated) return;
         const unsubOrders = db.collection("orders").orderBy("createdAt", "desc").onSnapshot((snap) => {
@@ -1269,15 +1418,23 @@
         setSizePromptWarning(false);
         setProductQty(1);
         setMultiPackMode(false);
-        const firstColorSizes = (prod.colors?.[0]?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+        setHoverZoomPos({ active: false, x: 50, y: 50 });
+
+        const firstColorObj = prod.colors?.[0];
+        const firstColorSizes = (firstColorObj?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+        const availSizes = firstColorSizes.filter(sz => getSizeStock(firstColorObj, sz) > 0);
+        const defSz1 = availSizes[0] || firstColorSizes[0] || "32";
+        const defSz2 = availSizes[1] || availSizes[0] || firstColorSizes[0] || "34";
+
         setMultiPackRows([
-          { colorIdx: 0, size: firstColorSizes[0] || "32", qty: 1 },
-          { colorIdx: prod.colors.length > 1 ? 1 : 0, size: firstColorSizes[1] || firstColorSizes[0] || "34", qty: 1 }
+          { colorIdx: 0, size: defSz1, qty: 1 },
+          { colorIdx: prod.colors.length > 1 ? 1 : 0, size: defSz2, qty: 1 }
         ]);
         setView("product");
         setCleanBrowserUrl("product", prod);
         window.scrollTo({ top: 0, behavior: "instant" });
 
+        const totalStock = getProductTotalStock(prod);
         const schemaEl = document.getElementById("dynamic-json-ld");
         if (schemaEl) {
           schemaEl.textContent = JSON.stringify({
@@ -1293,7 +1450,7 @@
               "url": getProductDirectAdUrl(prod),
               "priceCurrency": "BDT",
               "price": prod.discountPrice,
-              "availability": "https://schema.org/InStock"
+              "availability": totalStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
             }
           });
         }
@@ -1315,12 +1472,18 @@
         if (e) e.stopPropagation();
         const url = getProductDirectAdUrl(prod);
         navigator.clipboard.writeText(url);
-        notify("✓ Product Sales Ad Link Copied!");
+        notify(`✓ Short Link Copied: ${url}`);
       };
 
       const handleOrderFromCard = (prod, e) => {
         if (e) e.stopPropagation();
         if (!prod) return;
+        const totalStock = getProductTotalStock(prod);
+        if (totalStock <= 0) {
+          notify("⚠️ Sorry, this product is currently Out of Stock.");
+          return;
+        }
+
         const colorObj = prod.colors?.[0] || { name: "Default", sizes: "" };
         const sizesList = (colorObj.sizes || "").split(",").map(s => s.trim()).filter(Boolean);
 
@@ -1332,13 +1495,18 @@
         }
 
         const singleSize = sizesList[0] || "Free Size";
+        if (getSizeStock(colorObj, singleSize) <= 0) {
+          notify("⚠️ Sorry, this size is Out of Stock.");
+          return;
+        }
+
         const photo = getProductPrimaryPhoto(prod);
         const key = `${prod.id}-${colorObj.name}-${singleSize}`;
 
         let updatedCart = [...cart];
         const idx = updatedCart.findIndex(item => item.key === key);
         if (idx > -1) {
-          updatedCart[idx].qty += 1;
+          updatedCart[idx].qty = Math.min(getSizeStock(colorObj, singleSize), updatedCart[idx].qty + 1);
         } else {
           updatedCart.push({
             key,
@@ -1372,26 +1540,50 @@
 
       const handleAddToCart = (directOrder = false) => {
         if (!selectedProduct) return;
+        if (getProductTotalStock(selectedProduct) <= 0) {
+          notify("⚠️ This product is currently Out of Stock.");
+          return;
+        }
 
         if (!multiPackMode && !selectedSize) {
           setSizePromptWarning(true);
           notify("Please select a size first");
           return;
         }
+
+        const activeColorObj = selectedProduct.colors?.[selectedColorIdx] || selectedProduct.colors?.[0];
+        if (!multiPackMode) {
+          const availInSize = getSizeStock(activeColorObj, selectedSize);
+          if (availInSize <= 0) {
+            notify(`⚠️ Size ${selectedSize} is currently Out of Stock.`);
+            return;
+          }
+          if (productQty > availInSize) {
+            notify(`⚠️ Only ${availInSize} pcs available in Size ${selectedSize}.`);
+            setProductQty(availInSize);
+            return;
+          }
+        }
+
         setSizePromptWarning(false);
 
         let updatedCart = [...cart];
         const qtyToAdd = Math.max(1, Number(productQty) || 1);
 
         if (multiPackMode) {
-          multiPackRows.forEach((row) => {
+          for (const row of multiPackRows) {
             const colorObj = selectedProduct.colors[row.colorIdx] || selectedProduct.colors[0];
+            const avail = getSizeStock(colorObj, row.size);
+            if (avail <= 0) {
+              notify(`⚠️ ${colorObj.name} (Size ${row.size}) is Out of Stock!`);
+              return;
+            }
             const photos = getColorPhotos(colorObj);
-            const rowQty = Math.max(1, Number(row.qty) || 1);
+            const rowQty = Math.min(avail, Math.max(1, Number(row.qty) || 1));
             const key = `${selectedProduct.id}-${colorObj.name}-${row.size}`;
             const idx = updatedCart.findIndex(item => item.key === key);
             if (idx > -1) {
-              updatedCart[idx].qty += rowQty;
+              updatedCart[idx].qty = Math.min(avail, updatedCart[idx].qty + rowQty);
             } else {
               updatedCart.push({
                 key,
@@ -1407,14 +1599,15 @@
                 qty: rowQty
               });
             }
-          });
+          }
         } else {
-          const colorObj = selectedProduct.colors[selectedColorIdx] || selectedProduct.colors[0];
+          const colorObj = activeColorObj;
+          const avail = getSizeStock(colorObj, selectedSize);
           const photos = getColorPhotos(colorObj);
           const key = `${selectedProduct.id}-${colorObj.name}-${selectedSize}`;
           const idx = updatedCart.findIndex(item => item.key === key);
           if (idx > -1) {
-            updatedCart[idx].qty += qtyToAdd;
+            updatedCart[idx].qty = Math.min(avail, updatedCart[idx].qty + qtyToAdd);
           } else {
             updatedCart.push({
               key,
@@ -1427,7 +1620,7 @@
               price: Number(selectedProduct.discountPrice),
               freeDelivery: isStrictTrue(selectedProduct.freeDelivery),
               image: photos[0] || getProductPrimaryPhoto(selectedProduct),
-              qty: qtyToAdd
+              qty: Math.min(avail, qtyToAdd)
             });
           }
         }
@@ -1462,45 +1655,84 @@
       const updateCartItemQty = (itemKey, delta) => {
         setCart(prev => {
           return prev
-            .map(item => item.key === itemKey ? { ...item, qty: item.qty + delta } : item)
+            .map(item => {
+              if (item.key !== itemKey) return item;
+              const officialProd = products.find(p => p.id === item.productId);
+              const colorObj = officialProd?.colors?.find(c => c.name === item.color) || officialProd?.colors?.[0];
+              const maxAvail = colorObj ? getSizeStock(colorObj, item.size) : 99;
+              const nextQty = item.qty + delta;
+              if (delta > 0 && nextQty > maxAvail) {
+                notify(`Only ${maxAvail} pcs available in stock!`);
+                return { ...item, qty: maxAvail };
+              }
+              return { ...item, qty: nextQty };
+            })
             .filter(item => item.qty > 0);
         });
       };
 
       // ============================================================================
-      // STRICT DELIVERY CHARGE & PRICE INTEGRITY VERIFICATION
+      // PRODUCT-SPECIFIC DELIVERY CHARGE & EXTRA PIECE FEE ENGINE
       // ============================================================================
       const verifiedCart = useMemo(() => {
         return cart.map(item => {
           const officialProd = products.find(p => p.id === item.productId);
           const verifiedPrice = Math.max(1, officialProd ? Number(officialProd.discountPrice) : Number(item.price));
           const verifiedFreeDel = officialProd ? isStrictTrue(officialProd.freeDelivery) : isStrictTrue(item.freeDelivery);
-          return { ...item, price: verifiedPrice, freeDelivery: verifiedFreeDel, qty: Math.max(1, Number(item.qty) || 1) };
+          return {
+            ...item,
+            price: verifiedPrice,
+            freeDelivery: verifiedFreeDel,
+            insideDhakaCharge: officialProd?.insideDhakaCharge !== undefined ? Number(officialProd.insideDhakaCharge) : 75,
+            outsideDhakaCharge: officialProd?.outsideDhakaCharge !== undefined ? Number(officialProd.outsideDhakaCharge) : 135,
+            extraPieceCharge: officialProd?.extraPieceCharge !== undefined ? Number(officialProd.extraPieceCharge) : 20,
+            extraChargeStartQty: officialProd?.extraChargeStartQty !== undefined ? Number(officialProd.extraChargeStartQty) : 3,
+            qty: Math.max(1, Number(item.qty) || 1)
+          };
         });
       }, [cart, products]);
 
       const subtotal = verifiedCart.reduce((sum, item) => sum + item.price * item.qty, 0);
       const totalItemsCount = verifiedCart.reduce((sum, item) => sum + item.qty, 0);
 
-      const strictGlobalFree = isStrictTrue(settings.globalFreeDelivery);
-      const hasProductFreeDelivery = verifiedCart.length > 0 && verifiedCart.some(i => isStrictTrue(i.freeDelivery));
-      const minSpendThreshold = Number(settings.minSpendFreeDelivery) || 0;
-      const qualifiesMinSpend = isStrictTrue(settings.enableMinSpendRule) && minSpendThreshold > 0 && subtotal >= minSpendThreshold;
+      // Calculate Delivery Charge for Inside & Outside Dhaka Based on Product Rules
+      const calcCartDeliveryForZone = (zoneType) => {
+        if (verifiedCart.length === 0) return zoneType === "outside" ? 135 : 75;
+        const nonFreeItems = verifiedCart.filter(i => !isStrictTrue(i.freeDelivery));
+        if (nonFreeItems.length === 0) return 0; // All items in cart have Free Delivery
 
-      const isFreeDelivery = strictGlobalFree || hasProductFreeDelivery || qualifiesMinSpend;
+        let maxBaseRate = 0;
+        let maxExtraFeePerPc = 0;
+        let minStartPiece = 3;
+        let totalChargeableQty = 0;
 
-      const insideRate = Number(settings.insideDhaka) > 0 ? Number(settings.insideDhaka) : 75;
-      const outsideRate = Number(settings.outsideDhaka) > 0 ? Number(settings.outsideDhaka) : 135;
-      const selectedZoneRate = customerForm.zone === "outside" ? outsideRate : insideRate;
+        nonFreeItems.forEach(item => {
+          const base = zoneType === "outside"
+            ? (Number(item.outsideDhakaCharge) >= 0 ? Number(item.outsideDhakaCharge) : 135)
+            : (Number(item.insideDhakaCharge) >= 0 ? Number(item.insideDhakaCharge) : 75);
+          if (base > maxBaseRate) maxBaseRate = base;
 
-      const deliveryCharge = verifiedCart.length === 0
-        ? selectedZoneRate
-        : (isFreeDelivery ? 0 : selectedZoneRate);
+          const extra = Number(item.extraPieceCharge) >= 0 ? Number(item.extraPieceCharge) : 20;
+          if (extra > maxExtraFeePerPc) maxExtraFeePerPc = extra;
 
+          const startFrom = Number(item.extraChargeStartQty) >= 2 ? Number(item.extraChargeStartQty) : 3;
+          if (startFrom < minStartPiece) minStartPiece = startFrom;
+
+          totalChargeableQty += item.qty;
+        });
+
+        const extraPiecesCount = totalChargeableQty >= minStartPiece ? (totalChargeableQty - minStartPiece + 1) : 0;
+        return maxBaseRate + (extraPiecesCount * maxExtraFeePerPc);
+      };
+
+      const insideRate = calcCartDeliveryForZone("inside");
+      const outsideRate = calcCartDeliveryForZone("outside");
+      const isFreeDelivery = verifiedCart.length > 0 && insideRate === 0 && outsideRate === 0;
+      const deliveryCharge = customerForm.zone === "outside" ? outsideRate : insideRate;
       const grandTotal = verifiedCart.length === 0 ? 0 : Math.max(1, subtotal + deliveryCharge);
 
       // ============================================================================
-      // BULLETPROOF ORDER SUBMISSION (NO ORDER NUMBER CONFLICT / 100% SAVE GUARANTEE)
+      // ORDER SUBMISSION + AUTOMATIC COLOR/SIZE STOCK DEDUCTION
       // ============================================================================
       const submitOrder = async (e) => {
         e.preventDefault();
@@ -1517,17 +1749,16 @@
           return;
         }
         setPhoneError("");
-
         setSubmittingOrderBusy(true);
 
         const now = new Date();
         const orderDate = getLocalYYYYMMDD(now);
         const yearMonth = orderDate.slice(0, 7);
-
-        // Internal Unique Firestore Document Key (Never Shown as Order Number, Never Collides)
         const internalDocId = `ORD_${Date.now()}_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
         const cleanPhone = customerForm.phone.trim();
+        const cleanNote = (customerForm.note || "").trim();
+
         const newOrder = {
           orderId: internalDocId,
           orderIdUpper: internalDocId,
@@ -1541,17 +1772,18 @@
             phone: cleanPhone,
             email: (customerForm.email || "").trim(),
             address: customerForm.address.trim(),
-            zone: customerForm.zone === "outside" ? "outside" : "inside"
+            zone: customerForm.zone === "outside" ? "outside" : "inside",
+            note: cleanNote
           },
           items: [...verifiedCart],
           subtotal,
           deliveryCharge,
           grandTotal,
           status: "Pending",
+          stockDeducted: true,
           trafficSource: getTrafficSource()
         };
 
-        // Pre-Masked Public Tracking Record (Indexed by Customer Mobile Number)
         const maskedTrackRecord = {
           orderId: internalDocId,
           customerPhone: cleanPhone,
@@ -1566,7 +1798,6 @@
           itemsSummary: verifiedCart.map(i => `${i.nameEn} (${i.size}) x${i.qty}`).join(", ")
         };
 
-        // Guarantee Firestore Save BEFORE firing Purchase pixel
         if (db) {
           try {
             await db.collection("orders").doc(internalDocId).set(newOrder);
@@ -1578,6 +1809,9 @@
           }
           db.collection("smart_outfit_tracking").doc(internalDocId).set(maskedTrackRecord).catch(() => {});
         }
+
+        // Automatically Deduct Ordered Qty from Specific Color & Size Stock
+        await adjustInventoryForOrderItems(verifiedCart, -1);
 
         if (adminAuthenticated) {
           setOrders(prev => [newOrder, ...prev]);
@@ -1594,7 +1828,6 @@
           num_items: totalItemsCount
         }, customerForm);
 
-        // Activated FormSubmit Email Notification (Clean Table Format)
         const targetEmail = (settings.adminEmail || SUPER_ADMIN_EMAIL).trim();
         if (settings.emailWebhookUrl) {
           fetch(settings.emailWebhookUrl, {
@@ -1622,7 +1855,9 @@
               Customer_Email: customerForm.email || "N/A",
               Delivery_Address: customerForm.address.trim(),
               Delivery_Zone: customerForm.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka",
+              Delivery_Note: cleanNote || "N/A",
               Ordered_Items: verifiedCart.map(i => `${i.nameEn} (${i.color} / Size: ${i.size}) x${i.qty}`).join(" | "),
+              Delivery_Charge: `BDT ${deliveryCharge}`,
               Total_Payable_COD: `BDT ${grandTotal}`,
               Traffic_Source: newOrder.trafficSource
             })
@@ -1632,12 +1867,10 @@
         setSubmittingOrderBusy(false);
         setConfirmedOrder(newOrder);
         setCart([]);
+        setCustomerForm(prev => ({ ...prev, note: "" }));
         notify("✓ Order Confirmed!");
       };
 
-      // ============================================================================
-      // PRIVACY-PROTECTED PARCEL TRACKING (BY 11-DIGIT MOBILE NUMBER)
-      // ============================================================================
       const handleEasyOrderTrack = async (e) => {
         e.preventDefault();
         setTrackErrorMsg("");
@@ -1734,13 +1967,29 @@
 
       const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxzriusbJlXDF41l_jYKIUKNGSs0w_Sea3N12qthRFfX7068E-o1B0GnMRybrcjLIBr/exec";
 
-      const handleOrderStatusChange = (docKey, newStatus) => {
+      const handleOrderStatusChange = async (docKey, newStatus) => {
         const targetOrder = orders.find(o => o.id === docKey || o.orderId === docKey);
-        const willSyncToSheet = newStatus === "Confirmed" && targetOrder && !targetOrder.syncedToSheet;
+        if (!targetOrder) return;
+
+        const isCancelOrReturn = ["Cancelled", "Returned"].includes(newStatus);
+        const wasCancelOrReturn = ["Cancelled", "Returned"].includes(targetOrder.status);
+        let nextStockDeducted = targetOrder.stockDeducted !== false;
+
+        // Restore stock if Cancelled/Returned, or re-deduct if reactivated
+        if (isCancelOrReturn && nextStockDeducted) {
+          await adjustInventoryForOrderItems(targetOrder.items || [], +1);
+          nextStockDeducted = false;
+        } else if (!isCancelOrReturn && wasCancelOrReturn && !nextStockDeducted) {
+          await adjustInventoryForOrderItems(targetOrder.items || [], -1);
+          nextStockDeducted = true;
+        }
+
+        const willSyncToSheet = newStatus === "Confirmed" && !targetOrder.syncedToSheet;
 
         const updated = orders.map(o => (o.id === docKey || o.orderId === docKey) ? {
           ...o,
           status: newStatus,
+          stockDeducted: nextStockDeducted,
           ...(willSyncToSheet ? { syncedToSheet: true } : {})
         } : o);
 
@@ -1748,7 +1997,7 @@
         try { sessionStorage.setItem("so_admin_orders_cache", JSON.stringify(updated)); } catch {}
 
         if (db) {
-          const updatePayload = { status: newStatus };
+          const updatePayload = { status: newStatus, stockDeducted: nextStockDeducted };
           if (willSyncToSheet) updatePayload.syncedToSheet = true;
           db.collection("orders").doc(docKey).update(updatePayload).catch(() => {});
           db.collection("smart_outfit_tracking").doc(String(docKey).toUpperCase()).set({ status: newStatus }, { merge: true }).catch(() => {});
@@ -1774,6 +2023,7 @@
             total: Number(targetOrder.subtotal) || 0,
             deliveryCharge: Number(targetOrder.deliveryCharge) || 0,
             cod: Number(targetOrder.grandTotal) || 0,
+            note: targetOrder.customer?.note || "",
             orderTaker: currentAdminProfile?.name || "Website"
           };
 
@@ -1808,14 +2058,16 @@
       };
 
       const downloadOrdersCSV = (listToExport, labelSuffix = "ALL") => {
-        const headers = ["Date", "CustomerName", "Phone", "Email", "Address", "Items", "Total_BDT", "Status", "Source"];
+        const headers = ["Date", "CustomerName", "Phone", "Email", "Address", "Note", "Items", "DeliveryCharge", "Total_BDT", "Status", "Source"];
         const rows = listToExport.map(o => [
           o.dateFormatted,
           `"${(o.customer?.name || "").replace(/"/g, '""')}"`,
           o.customer?.phone || "",
           o.customer?.email || "",
           `"${(o.customer?.address || "").replace(/"/g, '""')}"`,
+          `"${(o.customer?.note || "").replace(/"/g, '""')}"`,
           `"${(o.items || []).map(i => `${i.nameEn} (${i.color}-${i.size}) x${i.qty}`).join(" | ")}"`,
+          o.deliveryCharge || 0,
           o.grandTotal,
           o.status,
           o.trafficSource || "Direct"
@@ -1833,11 +2085,12 @@
         const headers = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand"];
         const rows = products.map(p => {
           const firstPhoto = getProductPrimaryPhoto(p);
+          const avail = getProductTotalStock(p) > 0 ? "in stock" : "out of stock";
           return [
             p.id,
             `"${(p.nameEn || "").replace(/"/g, '""')}"`,
             `"${(p.fabricSpecs || p.nameEn || "").replace(/"/g, '""')}"`,
-            "in stock",
+            avail,
             "new",
             `${p.discountPrice} BDT`,
             getProductDirectAdUrl(p),
@@ -1876,9 +2129,16 @@
         return sameCat.length > 0 ? sameCat.slice(0, 4) : products.filter(p => p.id !== selectedProduct.id).slice(0, 4);
       }, [selectedProduct, products]);
 
-      // ============================================================================
-      // DAILY CALENDAR, MONTH & CUSTOM DATE RANGE REPORT ENGINE
-      // ============================================================================
+      // Count Orders per Phone Number for Repeat/Duplicate Detection Badge
+      const phoneOrderCounts = useMemo(() => {
+        const map = {};
+        orders.forEach(o => {
+          const ph = String(o.customer?.phone || o.customerPhone || "").trim();
+          if (ph) map[ph] = (map[ph] || 0) + 1;
+        });
+        return map;
+      }, [orders]);
+
       const dashboardStats = useMemo(() => {
         const todayStr = getLocalYYYYMMDD(new Date());
         const yestDate = new Date();
@@ -1914,9 +2174,9 @@
         });
 
         const totalCount = base.length;
-        const delivered = base.filter(o => o.status === "Delivered");
+        const delivered = base.filter(o => o.status === "Delivered" || o.status === "Partial");
         const deliveredRevenue = delivered.reduce((s, o) => s + Number(o.grandTotal || 0), 0);
-        const pending = base.filter(o => ["Pending", "Confirmed", "Shipped"].includes(o.status));
+        const pending = base.filter(o => ["Pending", "Waiting", "Confirmed", "Shipped"].includes(o.status));
         const pendingAmount = pending.reduce((s, o) => s + Number(o.grandTotal || 0), 0);
         const returnedCount = base.filter(o => ["Returned", "Cancelled"].includes(o.status)).length;
         return { periodLabel, totalCount, deliveredCount: delivered.length, deliveredRevenue, pendingCount: pending.length, pendingAmount, returnedCount, list: base };
@@ -1925,9 +2185,16 @@
       const filteredAdminOrders = useMemo(() => {
         return orders.filter(o => {
           if (orderStatusFilter !== "ALL" && o.status !== orderStatusFilter) return false;
+          if (orderSearchQuery.trim() !== "") {
+            const q = orderSearchQuery.trim().toLowerCase();
+            const cName = String(o.customer?.name || "").toLowerCase();
+            const cPhone = String(o.customer?.phone || o.customerPhone || "").toLowerCase();
+            const cEmail = String(o.customer?.email || "").toLowerCase();
+            if (!cName.includes(q) && !cPhone.includes(q) && !cEmail.includes(q)) return false;
+          }
           return true;
         });
-      }, [orders, orderStatusFilter]);
+      }, [orders, orderStatusFilter, orderSearchQuery]);
 
       const startNewProduct = () => {
         setColorUrlInputs({});
@@ -1940,8 +2207,13 @@
           mainCategory: "MEN",
           subCategory: settings.subCategories?.MEN?.[0] || "Six Pocket Cargo",
           isBestSeller: false,
+          isStockOut: false,
           regularPrice: 1000,
           discountPrice: 690,
+          insideDhakaCharge: 75,
+          outsideDhakaCharge: 135,
+          extraPieceCharge: 20,
+          extraChargeStartQty: 3,
           freeDelivery: false,
           fabricSpecs: "98% Cotton, 2% Spandex | Export Quality",
           deliveryText: settings.defaultDeliveryText || "Open Box Delivery Available. Easy 7-Day Size Exchange.",
@@ -1949,7 +2221,14 @@
           sizeChartImage: "",
           sizeDescriptions: { ...DEFAULT_PANT_SIZE_DESCRIPTIONS },
           colors: [
-            { name: "Camel Brown", hex: "#7C2517", image: "", images: [], sizes: "28,30,32,34,36" }
+            {
+              name: "Camel Brown",
+              hex: "#7C2517",
+              image: "",
+              images: [],
+              sizes: "28,30,32,34,36",
+              sizeStocks: { "28": 20, "30": 30, "32": 40, "34": 30, "36": 20 }
+            }
           ]
         });
       };
@@ -1965,18 +2244,31 @@
           if (pendingTypedUrl && !imgs.includes(pendingTypedUrl)) {
             imgs.push(pendingTypedUrl);
           }
+          const sizeList = (c.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+          const cleanSizeStocks = {};
+          sizeList.forEach(sz => {
+            cleanSizeStocks[sz] = getSizeStock(c, sz);
+          });
           return {
             ...c,
             images: imgs,
-            image: imgs[0] || ""
+            image: imgs[0] || "",
+            sizeStocks: cleanSizeStocks
           };
         });
+
         const finalProd = {
           ...editingProduct,
+          isStockOut: isStrictTrue(editingProduct.isStockOut),
           freeDelivery: isStrictTrue(editingProduct.freeDelivery),
+          insideDhakaCharge: editingProduct.insideDhakaCharge !== undefined ? Number(editingProduct.insideDhakaCharge) : 75,
+          outsideDhakaCharge: editingProduct.outsideDhakaCharge !== undefined ? Number(editingProduct.outsideDhakaCharge) : 135,
+          extraPieceCharge: editingProduct.extraPieceCharge !== undefined ? Number(editingProduct.extraPieceCharge) : 20,
+          extraChargeStartQty: editingProduct.extraChargeStartQty !== undefined ? Number(editingProduct.extraChargeStartQty) : 3,
           sizeDescriptions: editingProduct.sizeDescriptions || {},
           colors: normalizedColors
         };
+
         const exists = products.some(p => p.id === finalProd.id);
         const updated = exists
           ? products.map(p => p.id === finalProd.id ? finalProd : p)
@@ -1989,9 +2281,10 @@
         if (ok) {
           setColorUrlInputs({});
           setEditingProduct(null);
-          notify("✓ Product & Photos Saved Permanently to Cloud!");
+          notify("✓ Product, Stock & Delivery Rules Saved to Cloud!");
         }
       };
+
       const handleCustomerSignup = async (e) => {
         e.preventDefault();
         if (!isValidBdMobile(signupForm.phone)) {
@@ -2148,29 +2441,34 @@
         </div>
       `;
 
+      // BRAND MOTION LOGO PRELOADER (Replaces Dull Loading Screen)
       const renderStoreSkeleton = () => html`
-        <div class="w-full max-w-full overflow-x-hidden animate-pulse">
-          <div class="w-full h-[210px] sm:h-[420px] lg:h-[520px] bg-[#F3EFE8] border-b border-[#E6DFD3]"></div>
-          <div class="max-w-7xl mx-auto px-3 sm:px-6 py-7 sm:py-10">
-            <div class="h-5 w-36 bg-[#E6DFD3] mb-5"></div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-              ${[1, 2, 3, 4].map(n => html`
-                <div key=${n} class="bg-white border border-[#E6DFD3]/70 p-2 sm:p-2.5">
-                  <div class="aspect-[3/4] w-full bg-[#F3EFE8] mb-2.5"></div>
-                  <div class="h-3.5 w-3/4 bg-[#E6DFD3] mb-2"></div>
-                  <div class="h-3.5 w-1/2 bg-[#E6DFD3] mb-2.5"></div>
-                  <div class="h-8 w-full bg-[#E6DFD3]"></div>
-                </div>
-              `)}
+        <div class="min-h-[68vh] w-full flex flex-col items-center justify-center px-4 py-16 bg-[#FAF7F2]">
+          <div class="relative flex items-center justify-center mb-5">
+            <div class="absolute w-20 h-20 rounded-full border-2 border-[#7C2517]/50 motion-ring"></div>
+            <div class="motion-logo-box relative z-10 p-1.5 rounded-full bg-white shadow-md border border-[#E6DFD3]">
+              <${BrandLogoMark} logoUrl=${settings.logoUrl} brandName=${settings.brandName} sizeClass="w-14 h-14" />
             </div>
+          </div>
+          <h2 class="brand-wordmark text-base sm:text-lg tracking-widest mb-2">${settings.brandName}</h2>
+          <div class="w-40 h-1 bg-[#E6DFD3] overflow-hidden rounded-full">
+            <div class="w-1/2 h-full bg-[#7C2517] motion-bar-fill"></div>
           </div>
         </div>
       `;
 
+      // PRODUCT CARD WITH LIVE STOCK COUNTER & BLUR STOCK-OUT BADGE
       const renderProductCard = (prod) => {
         const firstPhoto = getProductPrimaryPhoto(prod);
+        const totalStock = getProductTotalStock(prod);
+        const isOut = totalStock <= 0;
+
         return html`
-          <div key=${prod.id} onClick=${() => openProductPage(prod)} class="group cursor-pointer flex flex-col justify-between bg-white border border-[#E6DFD3]/70 p-2 sm:p-2.5 hover:border-[#7C2517]/50 transition">
+          <div
+            key=${prod.id}
+            onClick=${() => openProductPage(prod)}
+            class="click-motion group cursor-pointer flex flex-col justify-between bg-white border border-[#E6DFD3]/70 p-2 sm:p-2.5 hover:border-[#7C2517]/50 transition"
+          >
             <div>
               <div class="relative aspect-[3/4] w-full bg-[#F3EFE8] overflow-hidden mb-2.5 border border-[#E6DFD3]/40 flex items-center justify-center">
                 ${firstPhoto ? html`
@@ -2183,35 +2481,51 @@
                       e.target.style.display = "none";
                       if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = "flex";
                     }}
-                    class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    class="w-full h-full object-cover transition duration-500 ${isOut ? "blur-[1.8px] opacity-55 scale-100" : "group-hover:scale-105"}"
                   />
                 ` : null}
                 <div style=${{ display: firstPhoto ? "none" : "flex" }} class="w-full h-full flex-col items-center justify-center p-3 text-center bg-[#F3EFE8]">
                   <${BrandLogoMark} logoUrl=${settings.logoUrl} brandName=${settings.brandName} sizeClass="w-10 h-10 mb-2 opacity-80" />
                   <span class="text-[11px] font-bold text-[#7C2517] uppercase">${prod.nameEn}</span>
                 </div>
-                ${prod.regularPrice > prod.discountPrice && html`
+
+                ${!isOut && prod.regularPrice > prod.discountPrice && html`
                   <span class="absolute top-2 left-2 bg-[#7C2517] text-white text-[10px] font-bold px-2 py-0.5 tracking-wide">
                     -${Math.round(((prod.regularPrice - prod.discountPrice) / prod.regularPrice) * 100)}%
                   </span>
                 `}
+
+                ${isOut && html`
+                  <div class="absolute inset-0 bg-black/25 flex items-center justify-center p-2">
+                    <span class="bg-[#1C1614]/95 text-white border border-white/30 text-[11px] sm:text-xs font-extrabold uppercase tracking-widest px-3.5 py-1.5 shadow-lg">
+                      STOCK OUT
+                    </span>
+                  </div>
+                `}
               </div>
+
               <h3 class="text-xs sm:text-[13px] font-semibold text-[#1C1614] group-hover:text-[#7C2517] transition truncate">
                 ${prod.nameEn}
               </h3>
-              <div class="flex items-baseline gap-2 mt-0.5 mb-2.5">
-                <span class="text-xs sm:text-sm font-extrabold text-[#7C2517]">৳ ${prod.discountPrice}.00</span>
-                ${prod.regularPrice > prod.discountPrice && html`
-                  <span class="text-[11px] line-through text-neutral-400">৳ ${prod.regularPrice}.00</span>
-                `}
+              <div class="flex items-center justify-between gap-1 mt-0.5 mb-2">
+                <div class="flex items-baseline gap-1.5">
+                  <span class="text-xs sm:text-sm font-extrabold text-[#7C2517]">৳ ${prod.discountPrice}.00</span>
+                  ${prod.regularPrice > prod.discountPrice && html`
+                    <span class="text-[10px] line-through text-neutral-400">৳ ${prod.regularPrice}</span>
+                  `}
+                </div>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 ${isOut ? "bg-red-50 text-red-600" : "bg-[#FAF7F2] text-emerald-700 border border-[#E6DFD3]"}">
+                  ${isOut ? "Out of Stock" : `Stock: ${totalStock}`}
+                </span>
               </div>
             </div>
             <button
               type="button"
+              disabled=${isOut}
               onClick=${(e) => handleOrderFromCard(prod, e)}
-              class="w-full py-2.5 bg-[#7C2517] hover:bg-[#5E1B10] text-white text-[11px] font-bold uppercase tracking-wider transition"
+              class="w-full py-2.5 text-[11px] font-bold uppercase tracking-wider transition ${isOut ? "bg-neutral-300 text-neutral-500 cursor-not-allowed" : "bg-[#7C2517] hover:bg-[#5E1B10] text-white"}"
             >
-              ORDER
+              ${isOut ? "STOCK OUT" : "ORDER"}
             </button>
           </div>
         `;
@@ -2329,7 +2643,7 @@
                 </div>
               `}
 
-              <!-- TAB 1: DASHBOARD WITH DAILY CALENDAR, TODAY/YESTERDAY & MONTHLY FILTERS -->
+              <!-- TAB 1: DASHBOARD -->
               ${adminTab === "dashboard" && currentAdminProfile.tabs.includes("dashboard") && html`
                 <div class="space-y-6">
                   <div class="bg-white p-4 sm:p-5 border border-[#E6DFD3] space-y-4">
@@ -2348,7 +2662,6 @@
                       </div>
                     </div>
 
-                    <!-- Quick Filter Buttons & Calendar Date Pickers -->
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E6DFD3]">
                       <button
                         onClick=${() => setReportFilterMode("TODAY")}
@@ -2419,7 +2732,7 @@
                       <p class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">৳ ${dashboardStats.deliveredRevenue}</p>
                     </div>
                     <div class="bg-white p-4 sm:p-5 border border-[#E6DFD3]">
-                      <p class="text-[11px] text-neutral-500 uppercase">Pending in Courier (${dashboardStats.pendingCount})</p>
+                      <p class="text-[11px] text-neutral-500 uppercase">Active / Waiting (${dashboardStats.pendingCount})</p>
                       <p class="text-xl sm:text-2xl font-extrabold text-[#7C2517] mt-1">৳ ${dashboardStats.pendingAmount}</p>
                     </div>
                     <div class="bg-white p-4 sm:p-5 border border-[#E6DFD3]">
@@ -2449,7 +2762,10 @@
                             ${dashboardStats.list.map(o => html`
                               <tr key=${o.id || o.orderId}>
                                 <td class="py-2.5 px-2">${o.dateFormatted}</td>
-                                <td class="py-2.5 px-2 font-medium">${o.customer.name} (${o.customer.phone})</td>
+                                <td class="py-2.5 px-2 font-medium">
+                                  <div>${o.customer.name} (${o.customer.phone})</div>
+                                  ${o.customer.email && html`<div class="text-[11px] text-neutral-500">✉ ${o.customer.email}</div>`}
+                                </td>
                                 <td class="py-2.5 px-2">${o.items.map(i => `${i.nameEn} (${i.color}/${i.size}) x${i.qty}`).join(", ")}</td>
                                 <td class="py-2.5 px-2 font-bold">৳ ${o.grandTotal}</td>
                                 <td class="py-2.5 px-2"><span class="px-2 py-0.5 bg-[#FAF7F2] border border-[#E6DFD3] font-semibold">${o.status}</span></td>
@@ -2468,43 +2784,88 @@
                 </div>
               `}
 
-              <!-- TAB 2: ORDERS -->
+              <!-- TAB 2: ORDERS (WITH WAITING, PARTIAL, EMAIL DISPLAY, SEARCH, DUPLICATE BADGE & WHATSAPP) -->
               ${adminTab === "orders" && currentAdminProfile.tabs.includes("orders") && html`
-                <div class="space-y-6">
-                  <div class="bg-white p-4 border border-[#E6DFD3] flex flex-wrap justify-between items-center gap-3">
-                    <div class="flex flex-wrap gap-1.5">
-                      ${["ALL", "Pending", "Confirmed", "Shipped", "Delivered", "Returned", "Cancelled"].map(st => html`
-                        <button
-                          key=${st}
-                          onClick=${() => setOrderStatusFilter(st)}
-                          class=${`px-3 py-1.5 text-xs font-semibold border transition ${orderStatusFilter === st ? "bg-[#7C2517] text-white border-[#7C2517]" : "bg-white text-neutral-700 border-[#E6DFD3]"}`}
-                        >
-                          ${st}
-                        </button>
-                      `)}
+                <div class="space-y-5">
+                  <div class="bg-white p-4 border border-[#E6DFD3] space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${["ALL", "Pending", "Waiting", "Confirmed", "Shipped", "Delivered", "Partial", "Returned", "Cancelled"].map(st => html`
+                          <button
+                            key=${st}
+                            onClick=${() => setOrderStatusFilter(st)}
+                            class=${`px-3 py-1.5 text-xs font-semibold border transition ${orderStatusFilter === st ? "bg-[#7C2517] text-white border-[#7C2517]" : "bg-white text-neutral-700 border-[#E6DFD3]"}`}
+                          >
+                            ${st}
+                          </button>
+                        `)}
+                      </div>
+                      <button onClick=${() => downloadOrdersCSV(filteredAdminOrders, orderStatusFilter)} class="px-3.5 py-1.5 bg-emerald-700 text-white text-xs font-bold">
+                        Export CSV (${filteredAdminOrders.length})
+                      </button>
                     </div>
-                    <button onClick=${() => downloadOrdersCSV(filteredAdminOrders, orderStatusFilter)} class="px-3.5 py-1.5 bg-emerald-700 text-white text-xs font-bold">
-                      Export CSV
-                    </button>
+
+                    <div class="flex items-center bg-[#FAF7F2] border border-[#E6DFD3] px-3 py-2">
+                      <span class="text-neutral-400 mr-2"><${IconSearch}/></span>
+                      <input
+                        value=${orderSearchQuery}
+                        onInput=${e => setOrderSearchQuery(e.target.value)}
+                        placeholder="Search order by Customer Name, Mobile Number, or Email..."
+                        class="bg-transparent text-xs w-full outline-none text-[#1C1614]"
+                      />
+                      ${orderSearchQuery && html`
+                        <button onClick=${() => setOrderSearchQuery("")} class="text-xs font-bold text-neutral-500 px-2">Clear ✕</button>
+                      `}
+                    </div>
                   </div>
 
                   <div class="space-y-3">
                     ${filteredAdminOrders.length === 0 ? html`
-                      <div class="bg-white p-8 text-center text-xs text-neutral-500 border border-[#E6DFD3]">No orders found.</div>
+                      <div class="bg-white p-8 text-center text-xs text-neutral-500 border border-[#E6DFD3]">No orders found matching this filter.</div>
                     ` : filteredAdminOrders.map(ord => {
                       const docKey = ord.id || ord.orderId;
+                      const cPhone = String(ord.customer?.phone || ord.customerPhone || "").trim();
+                      const repeatCount = phoneOrderCounts[cPhone] || 1;
+                      const waMsg = `Assalamu Alaikum ${ord.customer?.name || ""}, we received your order at ${settings.brandName} for ${(ord.items || []).map(i => `${i.nameEn} (${i.color}, Size: ${i.size}) x${i.qty}`).join(", ")}. Total COD: ৳${ord.grandTotal}. Please confirm if we should dispatch your parcel.`;
+
                       return html`
                         <div key=${docKey} class="bg-white p-4 sm:p-5 border border-[#E6DFD3] flex flex-col md:flex-row justify-between gap-4 text-xs">
-                          <div class="space-y-1">
+                          <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-2">
                               <span class="text-neutral-500">${ord.dateFormatted}</span>
                               <span class="text-neutral-400">|</span>
                               <span class="px-2 py-0.5 bg-[#FAF7F2] border border-[#E6DFD3] text-[10px] font-bold">Source: ${ord.trafficSource || "Direct"}</span>
+                              ${repeatCount > 1 && html`
+                                <span class="px-2 py-0.5 bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">
+                                  ⚠️ Repeat Phone (${repeatCount} Orders)
+                                </span>
+                              `}
+                              ${ord.status === "Waiting" && html`
+                                <span class="px-2 py-0.5 bg-amber-600 text-white text-[10px] font-bold uppercase">⏳ Waiting</span>
+                              `}
                             </div>
-                            <p class="font-bold text-sm">${ord.customer.name} — <a href="tel:${ord.customer.phone}" class="underline text-[#7C2517]">${ord.customer.phone}</a></p>
-                            <p class="text-neutral-600">${ord.customer.address}</p>
-                            <div class="pt-2 space-y-1">
-                              ${ord.items.map((it, i) => html`
+
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+                              <p class="font-bold text-sm text-[#1C1614]">
+                                ${ord.customer.name} — <a href="tel:${cPhone}" class="underline text-[#7C2517]">${cPhone}</a>
+                              </p>
+                              ${ord.customer?.email && html`
+                                <a href="mailto:${ord.customer.email}" class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF7F2] border border-[#E6DFD3] text-[#7C2517] font-semibold">
+                                  ✉ ${ord.customer.email}
+                                </a>
+                              `}
+                            </div>
+
+                            <p class="text-neutral-600">${ord.customer.address} <span class="text-[11px] font-bold text-[#7C2517]">(${ord.customer?.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka"} — Del: ৳${ord.deliveryCharge || 0})</span></p>
+
+                            ${ord.customer?.note && html`
+                              <div class="p-2 bg-amber-50 border-l-4 border-amber-500 text-amber-900 font-semibold">
+                                📝 Customer Note: ${ord.customer.note}
+                              </div>
+                            `}
+
+                            <div class="pt-1.5 space-y-1">
+                              ${(ord.items || []).map((it, i) => html`
                                 <div key=${i} class="font-semibold text-[#1C1614]">• ${it.nameEn} (${it.color} | Size: ${it.size}) × ${it.qty}</div>
                               `)}
                             </div>
@@ -2513,9 +2874,17 @@
                           <div class="flex flex-col justify-between items-start md:items-end gap-3">
                             <span class="text-base font-extrabold text-[#7C2517]">COD: ৳ ${ord.grandTotal}</span>
                             <div class="flex flex-wrap gap-2 items-center">
+                              <a
+                                href="https://wa.me/${formatWhatsAppNumber(cPhone)}?text=${encodeURIComponent(waMsg)}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="px-3 py-1.5 bg-[#25D366] text-white font-bold hover:opacity-90 transition"
+                              >
+                                💬 WhatsApp
+                              </a>
                               <button
                                 onClick=${() => {
-                                  const row = `${ord.dateFormatted}\t${ord.customer.name}\t${ord.customer.phone}\t${ord.customer.address}\t${ord.items.map(i => `${i.nameEn}(${i.color}-${i.size})x${i.qty}`).join(", ")}\t${ord.grandTotal}`;
+                                  const row = `${ord.dateFormatted}\t${ord.customer.name}\t${cPhone}\t${ord.customer.email || ""}\t${ord.customer.address}\t${ord.items.map(i => `${i.nameEn}(${i.color}-${i.size})x${i.qty}`).join(", ")}\t${ord.grandTotal}`;
                                   navigator.clipboard.writeText(row);
                                   notify("Copied Row");
                                 }}
@@ -2535,9 +2904,11 @@
                                 class="px-3 py-1.5 bg-[#7C2517] text-white font-semibold"
                               >
                                 <option value="Pending">Pending</option>
+                                <option value="Waiting">Waiting</option>
                                 <option value="Confirmed">Confirmed</option>
                                 <option value="Shipped">Shipped</option>
                                 <option value="Delivered">Delivered</option>
+                                <option value="Partial">Partial</option>
                                 <option value="Returned">Returned</option>
                                 <option value="Cancelled">Cancelled</option>
                               </select>
@@ -2559,13 +2930,13 @@
                 </div>
               `}
 
-              <!-- TAB 3: PRODUCTS -->
+              <!-- TAB 3: PRODUCTS (WITH COLOR & SIZE LIVE STOCK + PRODUCT-SPECIFIC DELIVERY CHARGE) -->
               ${adminTab === "products" && currentAdminProfile.tabs.includes("products") && html`
                 <div class="space-y-6">
                   <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 sm:p-5 border border-[#E6DFD3]">
                     <div>
                       <h2 class="text-sm sm:text-base font-bold uppercase text-[#7C2517]">Products Catalog (${products.length})</h2>
-                      <p class="text-xs text-neutral-500">Each product saves in its own dedicated cloud document (No 1MB Limit!)</p>
+                      <p class="text-xs text-neutral-500">Manage live stock per Color & Size + Product-specific Delivery Charges</p>
                     </div>
                     <button onClick=${startNewProduct} class="px-4 py-2.5 bg-[#7C2517] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <${IconPlus}/> Add New Product
@@ -2575,7 +2946,10 @@
                   ${editingProduct && html`
                     <form onSubmit=${saveEditedProduct} class="bg-white p-4 sm:p-6 border-2 border-[#7C2517] space-y-5 text-xs">
                       <div class="flex justify-between items-center border-b border-[#E6DFD3] pb-3">
-                        <h3 class="font-bold text-sm uppercase text-[#7C2517]">Edit / Add Product</h3>
+                        <div>
+                          <h3 class="font-bold text-sm uppercase text-[#7C2517]">Edit / Add Product</h3>
+                          <p class="text-[11px] text-neutral-500">Total Available Stock across all colors & sizes: <strong class="text-emerald-700">${getProductTotalStock(editingProduct)} Pcs</strong></p>
+                        </div>
                         <button type="button" onClick=${() => setEditingProduct(null)} class="text-neutral-500 hover:text-black font-bold">Close ✕</button>
                       </div>
 
@@ -2629,6 +3003,67 @@
                         </div>
                       </div>
 
+                      <!-- PRODUCT-SPECIFIC DELIVERY CHARGE & EXTRA PIECE RULES -->
+                      <div class="p-4 bg-[#FAF7F2] border-2 border-[#7C2517]/30 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                          <div>
+                            <h4 class="font-bold uppercase text-[#7C2517]">🚚 Product Delivery Charge & Multi-Piece Rules</h4>
+                            <p class="text-[11px] text-neutral-500">Configure exact delivery charge & extra piece rate for this product</p>
+                          </div>
+                          <label class="flex items-center gap-2 font-bold text-emerald-700 bg-white px-3 py-1.5 border border-[#E6DFD3] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked=${isStrictTrue(editingProduct.freeDelivery)}
+                              onChange=${e => setEditingProduct({ ...editingProduct, freeDelivery: e.target.checked })}
+                            />
+                            <span>Free Delivery on this Product</span>
+                          </label>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <div>
+                            <label class="block font-semibold mb-1">Inside Dhaka (1st Pc ৳)</label>
+                            <input
+                              type="number"
+                              value=${editingProduct.insideDhakaCharge !== undefined ? editingProduct.insideDhakaCharge : 75}
+                              onInput=${e => setEditingProduct({ ...editingProduct, insideDhakaCharge: Number(e.target.value) })}
+                              class="w-full p-2 border border-[#E6DFD3] bg-white font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label class="block font-semibold mb-1">Outside Dhaka (1st Pc ৳)</label>
+                            <input
+                              type="number"
+                              value=${editingProduct.outsideDhakaCharge !== undefined ? editingProduct.outsideDhakaCharge : 135}
+                              onInput=${e => setEditingProduct({ ...editingProduct, outsideDhakaCharge: Number(e.target.value) })}
+                              class="w-full p-2 border border-[#E6DFD3] bg-white font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label class="block font-semibold mb-1">Extra Charge Per Piece (+৳)</label>
+                            <input
+                              type="number"
+                              value=${editingProduct.extraPieceCharge !== undefined ? editingProduct.extraPieceCharge : 20}
+                              onInput=${e => setEditingProduct({ ...editingProduct, extraPieceCharge: Number(e.target.value) })}
+                              class="w-full p-2 border border-[#E6DFD3] bg-white font-bold text-[#7C2517]"
+                            />
+                          </div>
+                          <div>
+                            <label class="block font-semibold mb-1">Extra Charge Starts From</label>
+                            <select
+                              value=${editingProduct.extraChargeStartQty !== undefined ? editingProduct.extraChargeStartQty : 3}
+                              onChange=${e => setEditingProduct({ ...editingProduct, extraChargeStartQty: Number(e.target.value) })}
+                              class="w-full p-2 border border-[#E6DFD3] bg-white font-bold"
+                            >
+                              <option value=${2}>From 2nd Piece (e.g. Heavy/Denim)</option>
+                              <option value=${3}>From 3rd Piece (e.g. Regular/Cargo)</option>
+                              <option value=${4}>From 4th Piece</option>
+                              <option value=${99}>Never Add Extra Charge</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
                       <div class="flex flex-wrap gap-6 p-3.5 bg-[#FAF7F2] border border-[#E6DFD3]">
                         <label class="flex items-center gap-2 font-bold text-[#7C2517] cursor-pointer">
                           <input
@@ -2639,13 +3074,13 @@
                           <span>Show in Homepage "BEST SELLING" Section</span>
                         </label>
 
-                        <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                        <label class="flex items-center gap-2 font-extrabold text-red-600 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked=${isStrictTrue(editingProduct.freeDelivery)}
-                            onChange=${e => setEditingProduct({ ...editingProduct, freeDelivery: e.target.checked })}
+                            checked=${isStrictTrue(editingProduct.isStockOut)}
+                            onChange=${e => setEditingProduct({ ...editingProduct, isStockOut: e.target.checked })}
                           />
-                          <span>Free Delivery on this Product Only</span>
+                          <span>⛔ Force Mark Entire Product as STOCK OUT</span>
                         </label>
                       </div>
 
@@ -2729,14 +3164,25 @@
                         </div>
                       </div>
 
+                      <!-- COLOR VARIANTS, PHOTOS & SIZE-BY-SIZE STOCK QUANTITIES -->
                       <div class="border-t border-[#E6DFD3] pt-4">
                         <div class="flex justify-between items-center mb-3">
-                          <span class="font-bold uppercase tracking-wide text-[#7C2517]">COLOR VARIANTS & PHOTOS (${editingProduct.colors.length})</span>
+                          <span class="font-bold uppercase tracking-wide text-[#7C2517]">COLOR VARIANTS, PHOTOS & SIZE-WISE STOCK (${editingProduct.colors.length})</span>
                           <button
                             type="button"
                             onClick=${() => setEditingProduct({
                               ...editingProduct,
-                              colors: [...editingProduct.colors, { name: "New Color", hex: "#7C2517", image: "", images: [], sizes: "30,32,34,36" }]
+                              colors: [
+                                ...editingProduct.colors,
+                                {
+                                  name: "New Color",
+                                  hex: "#7C2517",
+                                  image: "",
+                                  images: [],
+                                  sizes: "30,32,34,36",
+                                  sizeStocks: { "30": 25, "32": 25, "34": 25, "36": 25 }
+                                }
+                              ]
                             })}
                             class="px-3 py-1.5 bg-[#7C2517] text-white font-bold"
                           >
@@ -2747,11 +3193,14 @@
                         <div class="space-y-4">
                           ${editingProduct.colors.map((col, cIdx) => {
                             const photosList = getColorPhotos(col);
+                            const colSizes = (col.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+                            const colorTotalStock = getColorTotalStock(col);
+
                             return html`
                               <div key=${cIdx} class="p-4 bg-[#FAF7F2] border border-[#E6DFD3] space-y-3">
                                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                                   <div>
-                                    <label class="block text-[11px] text-neutral-500 mb-1">Color Name</label>
+                                    <label class="block text-[11px] text-neutral-500 mb-1">Color Name (Total: ${colorTotalStock} Pcs)</label>
                                     <input
                                       value=${col.name}
                                       onInput=${e => {
@@ -2759,7 +3208,7 @@
                                         copy[cIdx].name = e.target.value;
                                         setEditingProduct({ ...editingProduct, colors: copy });
                                       }}
-                                      class="w-full p-2 border border-[#E6DFD3] bg-white"
+                                      class="w-full p-2 border border-[#E6DFD3] bg-white font-bold"
                                     />
                                   </div>
                                   <div>
@@ -2829,6 +3278,40 @@
                                   </div>
                                 </div>
 
+                                <!-- SIZE-BY-SIZE STOCK QUANTITY INPUTS FOR THIS COLOR -->
+                                <div class="p-3 bg-white border border-[#E6DFD3] space-y-2">
+                                  <div class="flex flex-wrap justify-between items-center gap-2">
+                                    <span class="text-[11px] font-bold uppercase text-[#7C2517]">
+                                      📦 Stock Quantity by Size (${col.name}) — Set 0 for Stock Out:
+                                    </span>
+                                    <span class="text-[11px] font-bold text-emerald-700">
+                                      ${col.name} Subtotal: ${colorTotalStock} Pcs
+                                    </span>
+                                  </div>
+                                  <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                                    ${colSizes.map(sz => {
+                                      const curVal = getSizeStock(col, sz);
+                                      return html`
+                                        <div key=${sz} class="p-2 bg-[#FAF7F2] border border-[#E6DFD3] flex flex-col">
+                                          <label class="text-[10px] font-extrabold uppercase text-neutral-600 mb-1">Size ${sz}</label>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            value=${curVal}
+                                            onInput=${e => {
+                                              const copy = [...editingProduct.colors];
+                                              if (!copy[cIdx].sizeStocks) copy[cIdx].sizeStocks = {};
+                                              copy[cIdx].sizeStocks[sz] = Math.max(0, Number(e.target.value) || 0);
+                                              setEditingProduct({ ...editingProduct, colors: copy });
+                                            }}
+                                            class="w-full p-1.5 border border-[#E6DFD3] bg-white font-extrabold text-center ${curVal === 0 ? "text-red-600" : "text-[#1C1614]"}"
+                                          />
+                                        </div>
+                                      `;
+                                    })}
+                                  </div>
+                                </div>
+
                                 <div class="flex gap-2">
                                   <input
                                     value=${colorUrlInputs[cIdx] || ""}
@@ -2893,19 +3376,31 @@
                   <div class="grid md:grid-cols-2 gap-4">
                     ${products.map((p, idx) => {
                       const thumb = getProductPrimaryPhoto(p);
+                      const pTotalStock = getProductTotalStock(p);
+                      const isOut = pTotalStock <= 0;
+
                       return html`
                         <div key=${p.id} class="bg-white p-4 border border-[#E6DFD3] flex gap-4 items-center text-xs">
-                          <div class="w-16 h-20 bg-[#FAF7F2] border border-[#E6DFD3] flex-shrink-0 flex items-center justify-center overflow-hidden">
+                          <div class="relative w-16 h-20 bg-[#FAF7F2] border border-[#E6DFD3] flex-shrink-0 flex items-center justify-center overflow-hidden">
                             ${thumb ? html`
-                              <img src=${thumb} class="w-full h-full object-cover" />
+                              <img src=${thumb} class="w-full h-full object-cover ${isOut ? "blur-[1px] opacity-60" : ""}" />
                             ` : html`
                               <span class="text-[10px] text-red-600 font-bold text-center px-1">No Photo</span>
                             `}
                           </div>
                           <div class="flex-1 min-w-0">
-                            <span class="text-[10px] font-bold uppercase text-neutral-400">${p.mainCategory} / ${p.subCategory}</span>
-                            <h4 class="font-bold text-sm truncate">${p.nameEn}</h4>
-                            <p class="font-bold text-[#7C2517] mt-0.5">৳ ${p.discountPrice} <span class="line-through text-neutral-400 font-normal ml-1">৳ ${p.regularPrice}</span></p>
+                            <div class="flex items-center gap-2">
+                              <span class="text-[10px] font-bold uppercase text-neutral-400">${p.mainCategory} / ${p.subCategory}</span>
+                              <span class="px-2 py-0.5 text-[10px] font-extrabold ${isOut ? "bg-red-100 text-red-700" : "bg-emerald-50 text-emerald-700"}">
+                                ${isOut ? "STOCK OUT (0)" : `In Stock: ${pTotalStock} Pcs`}
+                              </span>
+                            </div>
+                            <h4 class="font-bold text-sm truncate mt-0.5">${p.nameEn}</h4>
+                            <p class="font-bold text-[#7C2517] mt-0.5">
+                              ৳ ${p.discountPrice}
+                              <span class="line-through text-neutral-400 font-normal ml-1">৳ ${p.regularPrice}</span>
+                              <span class="text-[10px] text-neutral-500 font-normal ml-2">(Del: ৳${p.insideDhakaCharge ?? 75}/৳${p.outsideDhakaCharge ?? 135})</span>
+                            </p>
                             <div class="flex flex-wrap items-center gap-3 mt-1.5">
                               <label class="inline-flex items-center gap-1.5 font-semibold text-[#7C2517] cursor-pointer">
                                 <input
@@ -2925,9 +3420,9 @@
                                 type="button"
                                 onClick=${(e) => copyProductAdLink(p, e)}
                                 class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF7F2] border border-[#E6DFD3] hover:border-[#7C2517] text-[11px] font-semibold text-[#1C1614]"
-                                title="Copy Direct Product URL for Facebook Ads"
+                                title="Copy Short Product URL for Ads"
                               >
-                                <${IconLink}/> <span>Copy Ad Link</span>
+                                <${IconLink}/> <span>Copy Short Link</span>
                               </button>
                             </div>
                           </div>
@@ -3362,91 +3857,62 @@
                 </div>
               `}
 
-              <!-- TAB 7: STORE SETTINGS (WITH LINKEDIN URL & FORM TEST BUTTON) -->
+              <!-- TAB 7: STORE SETTINGS (CLEANED UP — DELIVERY CHARGES MOVED TO PRODUCT EDITOR) -->
               ${adminTab === "settings" && currentAdminProfile.tabs.includes("settings") && html`
                 <div class="space-y-6 text-xs">
-                  <div class="grid md:grid-cols-2 gap-6">
-                    <div class="bg-white p-5 sm:p-6 border border-[#E6DFD3] space-y-4">
-                      <h3 class="font-bold text-sm uppercase text-[#7C2517]">Delivery Charge & Free Delivery Rules</h3>
-                      <label class="flex items-center justify-between p-3 bg-[#FAF7F2] border border-[#E6DFD3] font-bold cursor-pointer">
-                        <span>1-Click Global Free Delivery (All Orders)</span>
-                        <input
-                          type="checkbox"
-                          checked=${isStrictTrue(settings.globalFreeDelivery)}
-                          onChange=${e => setSettings({ ...settings, globalFreeDelivery: e.target.checked })}
-                        />
-                      </label>
-                      <div class="grid grid-cols-2 gap-3">
-                        <div>
-                          <label class="block font-semibold mb-1">Inside Dhaka (৳)</label>
-                          <input type="number" value=${settings.insideDhaka} onInput=${e => setSettings({ ...settings, insideDhaka: Number(e.target.value) })} class="w-full p-2.5 border border-[#E6DFD3]" />
-                        </div>
-                        <div>
-                          <label class="block font-semibold mb-1">Outside Dhaka (৳)</label>
-                          <input type="number" value=${settings.outsideDhaka} onInput=${e => setSettings({ ...settings, outsideDhaka: Number(e.target.value) })} class="w-full p-2.5 border border-[#E6DFD3]" />
-                        </div>
-                      </div>
-                      <div class="space-y-2 p-3 bg-[#FAF7F2] border border-[#E6DFD3]">
-                        <label class="flex items-center justify-between font-bold cursor-pointer">
-                          <span>Enable Minimum Order Free Delivery Rule</span>
-                          <input
-                            type="checkbox"
-                            checked=${isStrictTrue(settings.enableMinSpendRule)}
-                            onChange=${e => setSettings({ ...settings, enableMinSpendRule: e.target.checked })}
-                          />
-                        </label>
-                        <div>
-                          <label class="block font-semibold mb-1">Minimum Order Amount for Free Delivery (৳)</label>
-                          <input type="number" value=${settings.minSpendFreeDelivery} onInput=${e => setSettings({ ...settings, minSpendFreeDelivery: Number(e.target.value) })} class="w-full p-2 border border-[#E6DFD3] bg-white" />
-                        </div>
-                      </div>
-                      <div>
-                        <label class="block font-semibold mb-1">Default Delivery & Exchange Text (All Products)</label>
-                        <input value=${settings.defaultDeliveryText} onInput=${e => setSettings({ ...settings, defaultDeliveryText: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
-                      </div>
+                  <div class="bg-white p-5 sm:p-6 border border-[#E6DFD3] space-y-4">
+                    <h3 class="font-bold text-sm uppercase text-[#7C2517]">Store Contact, Footer Address & Social Media Links</h3>
+                    <div class="p-3 bg-[#FAF7F2] border border-[#E6DFD3] text-[11px] font-semibold text-[#7C2517]">
+                      💡 Note: Delivery Charges (Inside Dhaka, Outside Dhaka & Extra Piece fees) are now configured individually inside each Product under "3. Products".
                     </div>
 
-                    <div class="bg-white p-5 sm:p-6 border border-[#E6DFD3] space-y-4">
-                      <h3 class="font-bold text-sm uppercase text-[#7C2517]">Footer Address & 5 Social Media Links</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
                       <div>
                         <label class="block font-semibold mb-1">Store / Factory Address</label>
                         <input value=${settings.addressEn} onInput=${e => setSettings({ ...settings, addressEn: e.target.value, addressBn: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
                       </div>
                       <div>
-                        <label class="block font-semibold mb-1">Footer Brand Bio</label>
-                        <input value=${settings.footerBio || DEFAULT_SETTINGS.footerBio} onInput=${e => setSettings({ ...settings, footerBio: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
+                        <label class="block font-semibold mb-1">Default Delivery & Exchange Text</label>
+                        <input value=${settings.defaultDeliveryText} onInput=${e => setSettings({ ...settings, defaultDeliveryText: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
                       </div>
-                      <div class="grid grid-cols-2 gap-3">
-                        <div>
-                          <label class="block font-semibold mb-1">Facebook URL</label>
-                          <input value=${settings.facebookUrl} onInput=${e => setSettings({ ...settings, facebookUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
-                        </div>
-                        <div>
-                          <label class="block font-semibold mb-1">YouTube URL</label>
-                          <input value=${settings.youtubeUrl} onInput=${e => setSettings({ ...settings, youtubeUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
-                        </div>
-                        <div>
-                          <label class="block font-semibold mb-1">Instagram URL</label>
-                          <input value=${settings.instagramUrl} onInput=${e => setSettings({ ...settings, instagramUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
-                        </div>
-                        <div>
-                          <label class="block font-semibold mb-1">TikTok URL</label>
-                          <input value=${settings.tiktokUrl || ""} onInput=${e => setSettings({ ...settings, tiktokUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
-                        </div>
+                    </div>
+
+                    <div>
+                      <label class="block font-semibold mb-1">Footer Brand Bio</label>
+                      <input value=${settings.footerBio || DEFAULT_SETTINGS.footerBio} onInput=${e => setSettings({ ...settings, footerBio: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <div>
+                        <label class="block font-semibold mb-1">Facebook URL</label>
+                        <input value=${settings.facebookUrl} onInput=${e => setSettings({ ...settings, facebookUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
                       </div>
                       <div>
-                        <label class="block font-semibold mb-1">LinkedIn URL</label>
-                        <input value=${settings.linkedinUrl || ""} onInput=${e => setSettings({ ...settings, linkedinUrl: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" placeholder="https://www.linkedin.com/..." />
+                        <label class="block font-semibold mb-1">YouTube URL</label>
+                        <input value=${settings.youtubeUrl} onInput=${e => setSettings({ ...settings, youtubeUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
                       </div>
-                      <div class="grid grid-cols-2 gap-3">
-                        <div>
-                          <label class="block font-semibold mb-1">WhatsApp / Helpline</label>
-                          <input value=${settings.whatsapp} onInput=${e => setSettings({ ...settings, whatsapp: e.target.value, helpline: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3] font-bold" />
-                        </div>
-                        <div>
-                          <label class="block font-semibold mb-1">Order Notification Email</label>
-                          <input type="email" value=${settings.adminEmail} onInput=${e => setSettings({ ...settings, adminEmail: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
-                        </div>
+                      <div>
+                        <label class="block font-semibold mb-1">Instagram URL</label>
+                        <input value=${settings.instagramUrl} onInput=${e => setSettings({ ...settings, instagramUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
+                      </div>
+                      <div>
+                        <label class="block font-semibold mb-1">TikTok URL</label>
+                        <input value=${settings.tiktokUrl || ""} onInput=${e => setSettings({ ...settings, tiktokUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" />
+                      </div>
+                      <div class="md:col-span-2">
+                        <label class="block font-semibold mb-1">LinkedIn URL</label>
+                        <input value=${settings.linkedinUrl || ""} onInput=${e => setSettings({ ...settings, linkedinUrl: e.target.value })} class="w-full p-2 border border-[#E6DFD3]" placeholder="https://www.linkedin.com/..." />
+                      </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-3 items-end pt-2">
+                      <div>
+                        <label class="block font-semibold mb-1">WhatsApp / Helpline</label>
+                        <input value=${settings.whatsapp} onInput=${e => setSettings({ ...settings, whatsapp: e.target.value, helpline: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3] font-bold" />
+                      </div>
+                      <div>
+                        <label class="block font-semibold mb-1">Order Notification Email</label>
+                        <input type="email" value=${settings.adminEmail} onInput=${e => setSettings({ ...settings, adminEmail: e.target.value })} class="w-full p-2.5 border border-[#E6DFD3]" />
                       </div>
                       <button
                         type="button"
@@ -3464,7 +3930,7 @@
                           }).then(() => notify("✓ Test Email Sent! Check your inbox/spam."))
                             .catch(() => notify("⚠️ Failed to send test email."));
                         }}
-                        class="w-full py-2 bg-[#1C1614] text-white font-bold"
+                        class="w-full py-2.5 bg-[#1C1614] text-white font-bold"
                       >
                         ⚡ Send Test Email Now
                       </button>
@@ -3485,7 +3951,7 @@
                 </div>
               `}
 
-              <!-- TAB 8: TEAM & ACCESS -->
+              <!-- TAB 8: TEAM & ACCESS (WITH EDIT PERMISSIONS OPTION) -->
               ${adminTab === "team" && currentAdminProfile.isSuperAdmin && html`
                 <div class="space-y-6 text-xs">
                   <div class="bg-emerald-950 text-white p-5 border border-emerald-800 flex flex-wrap justify-between items-center gap-4">
@@ -3519,21 +3985,40 @@
                         canDelete: Boolean(newMemberForm.canDelete),
                         addedAt: new Date().toLocaleDateString("en-GB")
                       };
-                      const nextTeam = [
-                        entry,
-                        ...(settings.teamMembers || []).filter(m => (m.email || "").toLowerCase() !== cleanEmail)
-                      ];
+                      const existingIndex = (settings.teamMembers || []).findIndex(m => (m.email || "").toLowerCase() === cleanEmail);
+                      let nextTeam;
+                      if (existingIndex > -1) {
+                        nextTeam = [...settings.teamMembers];
+                        nextTeam[existingIndex] = entry;
+                      } else {
+                        nextTeam = [entry, ...(settings.teamMembers || [])];
+                      }
                       const nextSettings = { ...settings, teamMembers: nextTeam };
                       setSettings(nextSettings);
                       syncData("so_v4_settings", nextSettings, "settings");
                       setNewMemberForm({ email: "", name: "", rolePreset: "order_manager", tabs: ["orders"], canDelete: false });
-                      notify(`✓ Access Granted to ${cleanEmail}!`);
+                      setEditingTeamEmail(null);
+                      notify(editingTeamEmail ? `✓ Updated Access for ${cleanEmail}!` : `✓ Access Granted to ${cleanEmail}!`);
                     }}
-                    class="bg-white p-5 sm:p-6 border border-[#E6DFD3] space-y-5"
+                    class="bg-white p-5 sm:p-6 border-2 ${editingTeamEmail ? "border-[#7C2517]" : "border-[#E6DFD3]"} space-y-5"
                   >
-                    <h3 class="text-sm font-bold uppercase text-[#7C2517] border-b border-[#E6DFD3] pb-2.5">
-                      + Add Team Member
-                    </h3>
+                    <div class="flex justify-between items-center border-b border-[#E6DFD3] pb-2.5">
+                      <h3 class="text-sm font-bold uppercase text-[#7C2517]">
+                        ${editingTeamEmail ? `✎ Editing Access: ${editingTeamEmail}` : "+ Add Team Member"}
+                      </h3>
+                      ${editingTeamEmail && html`
+                        <button
+                          type="button"
+                          onClick=${() => {
+                            setEditingTeamEmail(null);
+                            setNewMemberForm({ email: "", name: "", rolePreset: "order_manager", tabs: ["orders"], canDelete: false });
+                          }}
+                          class="text-xs font-bold text-neutral-500 hover:text-black"
+                        >
+                          Cancel Edit ✕
+                        </button>
+                      `}
+                    </div>
 
                     <div class="grid md:grid-cols-3 gap-4">
                       <div>
@@ -3541,10 +4026,11 @@
                         <input
                           required
                           type="email"
+                          readonly=${Boolean(editingTeamEmail)}
                           value=${newMemberForm.email}
                           onInput=${e => setNewMemberForm({ ...newMemberForm, email: e.target.value })}
                           placeholder="member@gmail.com"
-                          class="w-full p-2.5 border border-[#E6DFD3]"
+                          class="w-full p-2.5 border border-[#E6DFD3] ${editingTeamEmail ? "bg-[#FAF7F2] font-bold" : ""}"
                         />
                       </div>
                       <div>
@@ -3583,7 +4069,7 @@
                     </div>
 
                     <div class="p-4 bg-[#FAF7F2] border border-[#E6DFD3] space-y-3">
-                      <p class="font-bold uppercase text-[#7C2517]">Permissions & Access:</p>
+                      <p class="font-bold uppercase text-[#7C2517]">Permissions & Access (Check or Uncheck Tabs):</p>
                       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         ${[
                           { id: "dashboard", label: "Dashboard" },
@@ -3621,7 +4107,7 @@
                     </div>
 
                     <button type="submit" class="px-6 py-3 bg-[#7C2517] hover:bg-[#5E1B10] text-white font-bold uppercase tracking-wider transition">
-                      ✓ Grant Access
+                      ${editingTeamEmail ? "✓ Update Member Access" : "✓ Grant Access"}
                     </button>
                   </form>
 
@@ -3651,19 +4137,38 @@
                               `}
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick=${() => {
-                              const nextTeam = (settings.teamMembers || []).filter((_, i) => i !== mIdx);
-                              const nextSettings = { ...settings, teamMembers: nextTeam };
-                              setSettings(nextSettings);
-                              syncData("so_v4_settings", nextSettings, "settings");
-                              notify("Access Revoked!");
-                            }}
-                            class="px-3.5 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 font-bold"
-                          >
-                            Remove ✕
-                          </button>
+                          <div class="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick=${() => {
+                                setEditingTeamEmail(member.email);
+                                setNewMemberForm({
+                                  email: member.email,
+                                  name: member.name || "",
+                                  rolePreset: member.rolePreset || "order_manager",
+                                  tabs: Array.isArray(member.tabs) ? [...member.tabs] : ["orders"],
+                                  canDelete: Boolean(member.canDelete)
+                                });
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              class="px-3.5 py-1.5 bg-[#FAF7F2] border border-[#7C2517] text-[#7C2517] hover:bg-[#7C2517] hover:text-white font-bold transition"
+                            >
+                              ✎ Edit Access
+                            </button>
+                            <button
+                              type="button"
+                              onClick=${() => {
+                                const nextTeam = (settings.teamMembers || []).filter((_, i) => i !== mIdx);
+                                const nextSettings = { ...settings, teamMembers: nextTeam };
+                                setSettings(nextSettings);
+                                syncData("so_v4_settings", nextSettings, "settings");
+                                notify("Access Revoked!");
+                              }}
+                              class="px-3.5 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 font-bold"
+                            >
+                              Remove ✕
+                            </button>
+                          </div>
                         </div>
                       `)}
                     </div>
@@ -3674,13 +4179,62 @@
           </div>
         `;
       }
-
       return html`
         <div class="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#FAF7F2] text-[#1C1614]">
           
           ${toast && html`
             <div class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#7C2517] text-white text-xs font-semibold px-5 py-2.5 shadow-md whitespace-nowrap">
               ${toast}
+            </div>
+          `}
+
+          <!-- FULLSCREEN INTERACTIVE PRODUCT PHOTO ZOOM MODAL -->
+          ${zoomModalPhoto && html`
+            <div
+              class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 select-none"
+              onClick=${() => setZoomModalPhoto("")}
+            >
+              <div
+                class="flex items-center gap-2 bg-[#1C1614]/90 border border-white/20 px-4 py-2 rounded-full mb-3 z-10"
+                onClick=${e => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick=${() => setZoomScale(Math.max(1, Number((zoomScale - 0.4).toFixed(1))))}
+                  class="w-8 h-8 rounded-full bg-white/15 hover:bg-[#7C2517] text-white font-extrabold text-sm flex items-center justify-center"
+                >
+                  −
+                </button>
+                <span class="text-xs font-bold text-white px-2 min-w-[55px] text-center">${Math.round(zoomScale * 100)}%</span>
+                <button
+                  type="button"
+                  onClick=${() => setZoomScale(Math.min(3.2, Number((zoomScale + 0.4).toFixed(1))))}
+                  class="w-8 h-8 rounded-full bg-white/15 hover:bg-[#7C2517] text-white font-extrabold text-sm flex items-center justify-center"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => setZoomModalPhoto("")}
+                  class="ml-2 px-3 py-1 rounded-full bg-[#7C2517] text-white text-xs font-bold uppercase"
+                >
+                  Close ✕
+                </button>
+              </div>
+
+              <div
+                class="relative w-full max-w-3xl max-h-[82vh] overflow-auto flex items-center justify-center bg-black/40 border border-white/15 p-2"
+                onClick=${e => e.stopPropagation()}
+              >
+                <img
+                  src=${zoomModalPhoto}
+                  alt="Zoomed Product View"
+                  onClick=${() => setZoomScale(zoomScale >= 2.2 ? 1 : 2.2)}
+                  style=${{ transform: `scale(${zoomScale})`, transformOrigin: "center center" }}
+                  class="max-h-[76vh] w-auto object-contain transition-transform duration-200 cursor-zoom-in"
+                />
+              </div>
+              <p class="text-[11px] text-neutral-300 mt-2">Tap image or use + / − buttons to zoom in & inspect fabric</p>
             </div>
           `}
 
@@ -3729,7 +4283,7 @@
               <div class="flex items-center gap-6 lg:gap-8 min-w-0">
                 <div
                   onClick=${handleLogoClick}
-                  class="cursor-pointer flex items-center gap-2.5 select-none shrink-0"
+                  class="click-motion cursor-pointer flex items-center gap-2.5 select-none shrink-0"
                 >
                   <${BrandLogoMark} logoUrl=${settings.logoUrl} brandName=${settings.brandName} />
                   <span class="brand-wordmark text-sm sm:text-xl tracking-wider">${settings.brandName}</span>
@@ -3865,6 +4419,8 @@
                       }}
                       src=${activeHeroBanners[heroSlideIdx]?.image}
                       alt=${settings.brandName}
+                      fetchpriority="high"
+                      decoding="async"
                       class="w-full h-[210px] sm:h-[420px] lg:h-[520px] object-cover block cursor-pointer transition-all duration-500"
                     />
 
@@ -3968,7 +4524,7 @@
             </main>
           `}
 
-          <!-- VIEW 2: PRODUCT DETAIL -->
+          <!-- VIEW 2: PRODUCT DETAIL (WITH IMAGE HOVER/TAP ZOOM, COLOR & SIZE LIVE STOCK, & STOCK-OUT LOCK) -->
           ${view === "product" && selectedProduct && html`
             <div class="max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1 w-full overflow-x-hidden">
               <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -3985,7 +4541,7 @@
                     onClick=${(e) => copyProductAdLink(selectedProduct, e)}
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E6DFD3] hover:border-[#7C2517] text-[11px] font-bold text-[#7C2517] shadow-sm transition"
                   >
-                    <${IconLink}/> <span>Copy Product Link</span>
+                    <${IconLink}/> <span>Copy Short Link</span>
                   </button>
                   <div class="hidden sm:flex text-xs text-neutral-500 items-center gap-1.5">
                     <button onClick=${() => { setCleanBrowserUrl("store"); setView("store"); }} class="hover:text-[#7C2517]">Home</button>
@@ -3997,21 +4553,72 @@
                 </div>
               </div>
 
-              <div class="grid md:grid-cols-12 gap-6 lg:gap-12">
-                <div class="md:col-span-6 space-y-3 min-w-0">
-                  ${(() => {
-                    const activeColorObj = selectedProduct.colors?.[selectedColorIdx] || selectedProduct.colors?.[0];
-                    const activeColorPhotos = getColorPhotos(activeColorObj);
-                    const mainDisplayPhoto = activeColorPhotos[selectedPhotoIdx] || activeColorPhotos[0] || getProductPrimaryPhoto(selectedProduct);
-                    return html`
-                      <div class="aspect-[3/4] bg-[#F3EFE8] border border-[#E6DFD3] overflow-hidden flex items-center justify-center">
+              ${(() => {
+                const activeColorObj = selectedProduct.colors?.[selectedColorIdx] || selectedProduct.colors?.[0];
+                const activeColorPhotos = getColorPhotos(activeColorObj);
+                const mainDisplayPhoto = activeColorPhotos[selectedPhotoIdx] || activeColorPhotos[0] || getProductPrimaryPhoto(selectedProduct);
+                const totalProductStock = getProductTotalStock(selectedProduct);
+                const activeColorStock = getColorTotalStock(activeColorObj);
+                const isProductOut = totalProductStock <= 0;
+                const selectedSizeStock = selectedSize ? getSizeStock(activeColorObj, selectedSize) : activeColorStock;
+
+                return html`
+                  <div class="grid md:grid-cols-12 gap-6 lg:gap-12">
+                    <!-- PRODUCT PHOTO COLUMN WITH HOVER MAGNIFIER & TAP FULLSCREEN ZOOM -->
+                    <div class="md:col-span-6 space-y-3 min-w-0">
+                      <div
+                        class="relative aspect-[3/4] bg-[#F3EFE8] border border-[#E6DFD3] overflow-hidden flex items-center justify-center group ${mainDisplayPhoto ? "cursor-zoom-in" : ""}"
+                        onClick=${() => {
+                          if (mainDisplayPhoto) {
+                            setZoomScale(1.8);
+                            setZoomModalPhoto(mainDisplayPhoto);
+                          }
+                        }}
+                        onMouseMove=${(e) => {
+                          if (!mainDisplayPhoto) return;
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const x = ((e.clientX - rect.left) / rect.width) * 100;
+                          const y = ((e.clientY - rect.top) / rect.height) * 100;
+                          setHoverZoomPos({ active: true, x, y });
+                        }}
+                        onMouseLeave=${() => setHoverZoomPos({ active: false, x: 50, y: 50 })}
+                      >
                         ${mainDisplayPhoto ? html`
-                          <img src=${mainDisplayPhoto} alt=${selectedProduct.nameEn} class="w-full h-full object-cover" />
+                          <img
+                            src=${mainDisplayPhoto}
+                            alt=${selectedProduct.nameEn}
+                            style=${hoverZoomPos.active && !isProductOut
+                              ? { transformOrigin: `${hoverZoomPos.x}% ${hoverZoomPos.y}%`, transform: "scale(1.85)" }
+                              : { transformOrigin: "center center", transform: "scale(1)" }}
+                            class="w-full h-full object-cover transition-transform duration-150 ${isProductOut ? "blur-[2px] opacity-55" : ""}"
+                          />
                         ` : html`
                           <div class="text-center p-6">
                             <${BrandLogoMark} logoUrl=${settings.logoUrl} brandName=${settings.brandName} sizeClass="w-12 h-12 mx-auto mb-2" />
                             <p class="text-xs font-bold text-[#7C2517]">${selectedProduct.nameEn}</p>
                           </div>
+                        `}
+
+                        ${isProductOut && html`
+                          <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
+                            <span class="bg-[#1C1614] text-white border border-white/40 text-sm font-extrabold uppercase tracking-widest px-5 py-2 shadow-xl">
+                              STOCK OUT
+                            </span>
+                          </div>
+                        `}
+
+                        ${mainDisplayPhoto && !isProductOut && html`
+                          <button
+                            type="button"
+                            onClick=${(e) => {
+                              e.stopPropagation();
+                              setZoomScale(1.8);
+                              setZoomModalPhoto(mainDisplayPhoto);
+                            }}
+                            class="absolute bottom-3 right-3 bg-[#1C1614]/80 hover:bg-[#7C2517] text-white text-[11px] font-bold px-3 py-1.5 flex items-center gap-1.5 shadow transition"
+                          >
+                            <${IconZoom}/> <span>Tap to Zoom</span>
+                          </button>
                         `}
                       </div>
 
@@ -4031,195 +4638,270 @@
                           </div>
                         </div>
                       `}
-                    `;
-                  })()}
-                </div>
-
-                <div class="md:col-span-6 flex flex-col justify-between min-w-0">
-                  <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">SKU: ${selectedProduct.sku}</p>
-                    <h1 class="text-lg sm:text-2xl font-bold text-[#1C1614] mt-1">${selectedProduct.nameEn}</h1>
-
-                    <div class="flex items-baseline gap-3 my-4 pb-4 border-b border-[#E6DFD3]">
-                      <span class="text-2xl font-extrabold text-[#7C2517]">৳ ${selectedProduct.discountPrice}.00</span>
-                      ${selectedProduct.regularPrice > selectedProduct.discountPrice && html`
-                        <span class="text-sm line-through text-neutral-400">৳ ${selectedProduct.regularPrice}.00</span>
-                      `}
                     </div>
 
-                    ${!multiPackMode ? html`
-                      <div class="mb-5">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2.5">
-                          Color: <span class="text-[#7C2517] font-bold">${selectedProduct.colors?.[selectedColorIdx]?.name}</span>
-                        </p>
-                        <div class="flex flex-wrap gap-2.5">
-                          ${(selectedProduct.colors || []).map((c, idx) => html`
-                            <button
-                              key=${idx}
-                              onClick=${() => {
-                                setSelectedColorIdx(idx);
-                                setSelectedPhotoIdx(0);
-                                const sizes = (c.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
-                                if (selectedSize && !sizes.includes(selectedSize)) setSelectedSize("");
-                              }}
-                              class="px-3.5 py-2 border text-xs font-semibold flex items-center gap-2 transition ${selectedColorIdx === idx ? "border-[#7C2517] bg-[#7C2517]/12 text-[#7C2517] ring-1 ring-[#7C2517]/40" : "border-[#E6DFD3] bg-white/70 text-[#1C1614]"}"
-                            >
-                              <span class="w-3.5 h-3.5 rounded-full border border-black/20" style=${{ backgroundColor: c.hex }} />
-                              <span>${c.name}</span>
-                            </button>
-                          `)}
-                        </div>
-                      </div>
-
-                      <div class="mb-5 ${sizePromptWarning && !selectedSize ? "p-3 border-2 border-[#7C2517] bg-[#7C2517]/5" : ""}">
-                        <div class="flex justify-between items-center mb-2.5">
-                          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                            Select Size: <strong class="text-[#7C2517]">${selectedSize || "Select a Size"}</strong>
+                    <!-- PRODUCT DETAILS, LIVE STOCK COUNTERS & ORDER CONTROLS -->
+                    <div class="md:col-span-6 flex flex-col justify-between min-w-0">
+                      <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">SKU: ${selectedProduct.sku}</p>
+                          <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase ${isProductOut ? "bg-red-100 text-red-700" : "bg-emerald-50 text-emerald-800 border border-emerald-200"}">
+                            ${isProductOut ? "⛔ STOCK OUT (0 Pcs)" : `✓ Total Available Stock: ${totalProductStock} Pcs`}
                           </span>
-                          <button onClick=${() => setShowSizeChartModal(true)} class="text-xs font-bold underline text-[#7C2517]">
-                            📏 Size Chart
-                          </button>
-                        </div>
-                        <div class="flex flex-wrap gap-2.5">
-                          ${(selectedProduct.colors?.[selectedColorIdx]?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean).map(sz => html`
-                            <button
-                              key=${sz}
-                              onClick=${() => {
-                                setSelectedSize(sz);
-                                setSizePromptWarning(false);
-                              }}
-                              class="w-12 h-11 border text-xs font-bold transition ${selectedSize === sz ? "border-[#7C2517] bg-[#7C2517] text-white shadow-sm" : "border-[#E6DFD3] bg-white text-[#1C1614]"}"
-                            >
-                              ${sz}
-                            </button>
-                          `)}
                         </div>
 
-                        ${sizePromptWarning && !selectedSize && html`
-                          <p class="text-[11px] font-bold text-[#7C2517] mt-2">↑ Please select a size first</p>
+                        <h1 class="text-lg sm:text-2xl font-bold text-[#1C1614] mt-1">${selectedProduct.nameEn}</h1>
+
+                        <div class="flex items-baseline gap-3 my-4 pb-4 border-b border-[#E6DFD3]">
+                          <span class="text-2xl font-extrabold text-[#7C2517]">৳ ${selectedProduct.discountPrice}.00</span>
+                          ${selectedProduct.regularPrice > selectedProduct.discountPrice && html`
+                            <span class="text-sm line-through text-neutral-400">৳ ${selectedProduct.regularPrice}.00</span>
+                          `}
+                        </div>
+
+                        ${!multiPackMode ? html`
+                          <div class="mb-5">
+                            <div class="flex justify-between items-center mb-2.5">
+                              <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                                Color: <span class="text-[#7C2517] font-bold">${activeColorObj?.name}</span>
+                              </p>
+                              <span class="text-[11px] font-bold ${activeColorStock > 0 ? "text-emerald-700" : "text-red-600"}">
+                                ${activeColorObj?.name} Stock: ${activeColorStock} Pcs
+                              </span>
+                            </div>
+                            <div class="flex flex-wrap gap-2.5">
+                              ${(selectedProduct.colors || []).map((c, idx) => {
+                                const cStock = getColorTotalStock(c);
+                                return html`
+                                  <button
+                                    key=${idx}
+                                    onClick=${() => {
+                                      setSelectedColorIdx(idx);
+                                      setSelectedPhotoIdx(0);
+                                      const sizes = (c.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+                                      if (selectedSize && (!sizes.includes(selectedSize) || getSizeStock(c, selectedSize) <= 0)) {
+                                        setSelectedSize("");
+                                      }
+                                    }}
+                                    class="px-3.5 py-2 border text-xs font-semibold flex items-center gap-2 transition ${selectedColorIdx === idx ? "border-[#7C2517] bg-[#7C2517]/12 text-[#7C2517] ring-1 ring-[#7C2517]/40" : "border-[#E6DFD3] bg-white/70 text-[#1C1614]"} ${cStock <= 0 ? "opacity-55" : ""}"
+                                  >
+                                    <span class="w-3.5 h-3.5 rounded-full border border-black/20" style=${{ backgroundColor: c.hex }} />
+                                    <span>${c.name}</span>
+                                    <span class="text-[10px] ${cStock <= 0 ? "text-red-600 font-bold" : "text-neutral-500"}">(${cStock})</span>
+                                  </button>
+                                `;
+                              })}
+                            </div>
+                          </div>
+
+                          <div class="mb-5 ${sizePromptWarning && !selectedSize ? "p-3 border-2 border-[#7C2517] bg-[#7C2517]/5" : ""}">
+                            <div class="flex justify-between items-center mb-2.5">
+                              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                                Select Size: <strong class="text-[#7C2517]">${selectedSize ? `${selectedSize} (${selectedSizeStock} Pcs in stock)` : "Select a Size"}</strong>
+                              </span>
+                              <button onClick=${() => setShowSizeChartModal(true)} class="text-xs font-bold underline text-[#7C2517]">
+                                📏 Size Chart
+                              </button>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2.5">
+                              ${(activeColorObj?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean).map(sz => {
+                                const szStock = getSizeStock(activeColorObj, sz);
+                                const isSzOut = isProductOut || szStock <= 0;
+                                return html`
+                                  <button
+                                    key=${sz}
+                                    type="button"
+                                    disabled=${isSzOut}
+                                    onClick=${() => {
+                                      if (isSzOut) return;
+                                      setSelectedSize(sz);
+                                      setSizePromptWarning(false);
+                                      if (productQty > szStock) setProductQty(szStock);
+                                    }}
+                                    class="min-w-[54px] px-2.5 py-2 border text-xs font-bold flex flex-col items-center justify-center transition ${isSzOut
+                                      ? "border-[#E6DFD3] bg-neutral-100 text-neutral-400 line-through opacity-55 cursor-not-allowed"
+                                      : (selectedSize === sz
+                                          ? "border-[#7C2517] bg-[#7C2517] text-white shadow-sm"
+                                          : "border-[#E6DFD3] bg-white text-[#1C1614] hover:border-[#7C2517]")}"
+                                  >
+                                    <span>${sz}</span>
+                                    <span class="text-[9px] font-semibold ${isSzOut ? "text-red-500 no-underline" : (selectedSize === sz ? "text-white/90" : "text-emerald-700")}">
+                                      ${isSzOut ? "Out" : `${szStock} pcs`}
+                                    </span>
+                                  </button>
+                                `;
+                              })}
+                            </div>
+
+                            ${sizePromptWarning && !selectedSize && html`
+                              <p class="text-[11px] font-bold text-[#7C2517] mt-2">↑ Please select an available size first</p>
+                            `}
+
+                            ${selectedSize && selectedSizeStock > 0 && html`
+                              <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
+                                <span>📦 Available in ${activeColorObj?.name} (Size ${selectedSize}): ${selectedSizeStock} Pcs left</span>
+                              </div>
+                            `}
+
+                            ${selectedSize ? (() => {
+                              const fitNote = selectedProduct.sizeDescriptions?.[selectedSize] || DEFAULT_PANT_SIZE_DESCRIPTIONS[selectedSize] || "";
+                              if (!fitNote) return null;
+                              return html`
+                                <div class="mt-2.5 p-3 bg-[#F3EFE8] border-l-4 border-[#7C2517] text-xs font-medium text-[#1C1614] leading-relaxed">
+                                  ${fitNote}
+                                </div>
+                              `;
+                            })() : null}
+                          </div>
+                        ` : html`
+                          <div class="p-4 bg-white border border-[#7C2517] mb-5">
+                            <div class="flex justify-between items-center mb-3">
+                              <span class="text-xs font-bold uppercase tracking-wider text-[#7C2517]">
+                                ${selectedProduct.colors?.length > 1 ? "Multi-Color Pack" : "Multi-Size Pack"}
+                              </span>
+                              <button onClick=${() => setMultiPackMode(false)} class="text-xs underline font-semibold">Single Mode</button>
+                            </div>
+                            <div class="space-y-2.5">
+                              ${multiPackRows.map((row, rIdx) => {
+                                const rowColorObj = selectedProduct.colors?.[row.colorIdx] || selectedProduct.colors?.[0];
+                                const rowSizes = (rowColorObj?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+                                const rowAvail = getSizeStock(rowColorObj, row.size);
+
+                                return html`
+                                  <div key=${rIdx} class="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs bg-[#FAF7F2] p-2 border border-[#E6DFD3]">
+                                    <span class="font-bold w-5">#${rIdx + 1}</span>
+                                    <select
+                                      value=${row.colorIdx}
+                                      onChange=${e => {
+                                        const copy = [...multiPackRows];
+                                        copy[rIdx].colorIdx = Number(e.target.value);
+                                        setMultiPackRows(copy);
+                                      }}
+                                      class="flex-1 p-2 border border-[#E6DFD3] bg-white font-medium"
+                                    >
+                                      ${(selectedProduct.colors || []).map((c, cIdx) => html`<option key=${cIdx} value=${cIdx}>${c.name} (${getColorTotalStock(c)} pcs)</option>`)}
+                                    </select>
+                                    <select
+                                      value=${row.size}
+                                      onChange=${e => {
+                                        const copy = [...multiPackRows];
+                                        copy[rIdx].size = e.target.value;
+                                        setMultiPackRows(copy);
+                                      }}
+                                      class="w-32 p-2 border border-[#E6DFD3] bg-white font-medium"
+                                    >
+                                      ${rowSizes.map(s => {
+                                        const st = getSizeStock(rowColorObj, s);
+                                        return html`<option key=${s} value=${s} disabled=${st <= 0}>Size ${s} (${st > 0 ? `${st} pcs` : "Out"})</option>`;
+                                      })}
+                                    </select>
+                                    <div class="flex items-center border border-[#E6DFD3] bg-white">
+                                      <button type="button" onClick=${() => {
+                                        const copy = [...multiPackRows];
+                                        copy[rIdx].qty = Math.max(1, (copy[rIdx].qty || 1) - 1);
+                                        setMultiPackRows(copy);
+                                      }} class="px-2 py-1 font-bold">−</button>
+                                      <span class="px-2 font-bold">${row.qty || 1}</span>
+                                      <button type="button" onClick=${() => {
+                                        const copy = [...multiPackRows];
+                                        copy[rIdx].qty = Math.min(Math.max(1, rowAvail), (copy[rIdx].qty || 1) + 1);
+                                        setMultiPackRows(copy);
+                                      }} class="px-2 py-1 font-bold">+</button>
+                                    </div>
+                                    ${multiPackRows.length > 1 && html`
+                                      <button onClick=${() => setMultiPackRows(multiPackRows.filter((_, i) => i !== rIdx))} class="text-neutral-500 hover:text-red-600 px-1 font-bold">✕</button>
+                                    `}
+                                  </div>
+                                `;
+                              })}
+                            </div>
+                            <button
+                              onClick=${() => {
+                                const defaultSizes = (selectedProduct.colors?.[0]?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
+                                setMultiPackRows([...multiPackRows, { colorIdx: 0, size: defaultSizes[0] || "32", qty: 1 }]);
+                              }}
+                              class="mt-3 text-xs font-bold text-[#7C2517] underline"
+                            >
+                              + Add Another Size
+                            </button>
+                          </div>
                         `}
 
-                        ${selectedSize ? (() => {
-                          const fitNote = selectedProduct.sizeDescriptions?.[selectedSize] || DEFAULT_PANT_SIZE_DESCRIPTIONS[selectedSize] || "";
-                          if (!fitNote) return null;
-                          return html`
-                            <div class="mt-3 p-3 bg-[#F3EFE8] border-l-4 border-[#7C2517] text-xs font-medium text-[#1C1614] leading-relaxed">
-                              ${fitNote}
+                        ${!multiPackMode && !isProductOut && html`
+                          <button
+                            onClick=${() => setMultiPackMode(true)}
+                            class="w-full py-2.5 mb-4 border border-[#7C2517]/40 bg-[#7C2517]/5 text-[#7C2517] text-xs font-semibold hover:bg-[#7C2517]/10 transition"
+                          >
+                            + Buy Multiple Sizes / Colors Together
+                          </button>
+                        `}
+
+                        <div class="flex flex-col sm:flex-row items-stretch gap-3 mb-6">
+                          ${!multiPackMode && html`
+                            <div class="flex items-center justify-between border border-[#1C1614]/30 bg-white px-2 h-12 sm:w-32 shrink-0">
+                              <button
+                                type="button"
+                                disabled=${isProductOut}
+                                onClick=${() => setProductQty(Math.max(1, productQty - 1))}
+                                class="w-9 h-full text-base font-bold"
+                              >
+                                −
+                              </button>
+                              <span class="text-xs font-extrabold text-[#1C1614] select-none">${productQty}</span>
+                              <button
+                                type="button"
+                                disabled=${isProductOut}
+                                onClick=${() => {
+                                  const maxCap = selectedSize ? selectedSizeStock : activeColorStock;
+                                  if (productQty + 1 > maxCap) {
+                                    notify(`Only ${maxCap} pcs available in stock!`);
+                                    return;
+                                  }
+                                  setProductQty(productQty + 1);
+                                }}
+                                class="w-9 h-full text-base font-bold"
+                              >
+                                +
+                              </button>
                             </div>
-                          `;
-                        })() : null}
-                      </div>
-                    ` : html`
-                      <div class="p-4 bg-white border border-[#7C2517] mb-5">
-                        <div class="flex justify-between items-center mb-3">
-                          <span class="text-xs font-bold uppercase tracking-wider text-[#7C2517]">
-                            ${selectedProduct.colors?.length > 1 ? "Multi-Color Pack" : "Multi-Size Pack"}
-                          </span>
-                          <button onClick=${() => setMultiPackMode(false)} class="text-xs underline font-semibold">Single Mode</button>
+                          `}
+
+                          <div class="grid grid-cols-2 gap-3 flex-1">
+                            <button
+                              type="button"
+                              disabled=${isProductOut}
+                              onClick=${() => handleAddToCart(false)}
+                              class="h-12 border text-xs font-bold uppercase tracking-widest transition ${isProductOut ? "border-neutral-300 text-neutral-400 bg-neutral-100" : "border-[#7C2517] text-[#7C2517] hover:bg-[#7C2517]/10"}"
+                            >
+                              ${isProductOut ? "STOCK OUT" : "ADD TO CART"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled=${isProductOut}
+                              onClick=${() => handleAddToCart(true)}
+                              class="h-12 text-xs font-bold uppercase tracking-widest transition shadow-sm ${isProductOut ? "bg-neutral-300 text-neutral-500" : "bg-[#7C2517] text-white hover:bg-[#5E1B10]"}"
+                            >
+                              ${isProductOut ? "STOCK OUT" : "ORDER"}
+                            </button>
+                          </div>
                         </div>
-                        <div class="space-y-2.5">
-                          ${multiPackRows.map((row, rIdx) => {
-                            const rowSizes = (selectedProduct.colors?.[row.colorIdx]?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
-                            return html`
-                              <div key=${rIdx} class="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs bg-[#FAF7F2] p-2 border border-[#E6DFD3]">
-                                <span class="font-bold w-5">#${rIdx + 1}</span>
-                                <select
-                                  value=${row.colorIdx}
-                                  onChange=${e => {
-                                    const copy = [...multiPackRows];
-                                    copy[rIdx].colorIdx = Number(e.target.value);
-                                    setMultiPackRows(copy);
-                                  }}
-                                  class="flex-1 p-2 border border-[#E6DFD3] bg-white font-medium"
-                                >
-                                  ${(selectedProduct.colors || []).map((c, cIdx) => html`<option key=${cIdx} value=${cIdx}>${c.name}</option>`)}
-                                </select>
-                                <select
-                                  value=${row.size}
-                                  onChange=${e => {
-                                    const copy = [...multiPackRows];
-                                    copy[rIdx].size = e.target.value;
-                                    setMultiPackRows(copy);
-                                  }}
-                                  class="w-24 p-2 border border-[#E6DFD3] bg-white font-medium"
-                                >
-                                  ${rowSizes.map(s => html`<option key=${s} value=${s}>Size ${s}</option>`)}
-                                </select>
-                                <div class="flex items-center border border-[#E6DFD3] bg-white">
-                                  <button type="button" onClick=${() => {
-                                    const copy = [...multiPackRows];
-                                    copy[rIdx].qty = Math.max(1, (copy[rIdx].qty || 1) - 1);
-                                    setMultiPackRows(copy);
-                                  }} class="px-2 py-1 font-bold">−</button>
-                                  <span class="px-2 font-bold">${row.qty || 1}</span>
-                                  <button type="button" onClick=${() => {
-                                    const copy = [...multiPackRows];
-                                    copy[rIdx].qty = (copy[rIdx].qty || 1) + 1;
-                                    setMultiPackRows(copy);
-                                  }} class="px-2 py-1 font-bold">+</button>
-                                </div>
-                                ${multiPackRows.length > 1 && html`
-                                  <button onClick=${() => setMultiPackRows(multiPackRows.filter((_, i) => i !== rIdx))} class="text-neutral-500 hover:text-red-600 px-1 font-bold">✕</button>
-                                `}
-                              </div>
-                            `;
-                          })}
+
+                        <div class="border-t border-[#E6DFD3] pt-5 space-y-2.5 text-xs text-neutral-700 leading-relaxed">
+                          <p><strong class="text-[#1C1614] uppercase">Specification:</strong> ${selectedProduct.fabricSpecs}</p>
+                          <p>
+                            <strong class="text-[#1C1614] uppercase">Delivery Charge:</strong>
+                            ${isStrictTrue(selectedProduct.freeDelivery)
+                              ? " FREE Delivery across Bangladesh"
+                              : ` Inside Dhaka: ৳${selectedProduct.insideDhakaCharge ?? 75} | Outside Dhaka: ৳${selectedProduct.outsideDhakaCharge ?? 135}`}
+                          </p>
+                          <p><strong class="text-[#1C1614] uppercase">Delivery & Exchange:</strong> ${selectedProduct.deliveryText || settings.defaultDeliveryText}</p>
                         </div>
-                        <button
-                          onClick=${() => {
-                            const defaultSizes = (selectedProduct.colors?.[0]?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
-                            setMultiPackRows([...multiPackRows, { colorIdx: 0, size: defaultSizes[0] || "32", qty: 1 }]);
-                          }}
-                          class="mt-3 text-xs font-bold text-[#7C2517] underline"
-                        >
-                          + Add Another Size
-                        </button>
                       </div>
-                    `}
-
-                    ${!multiPackMode && html`
-                      <button
-                        onClick=${() => setMultiPackMode(true)}
-                        class="w-full py-2.5 mb-4 border border-[#7C2517]/40 bg-[#7C2517]/5 text-[#7C2517] text-xs font-semibold hover:bg-[#7C2517]/10 transition"
-                      >
-                        + Buy Multiple Sizes / Colors Together
-                      </button>
-                    `}
-
-                    <div class="flex flex-col sm:flex-row items-stretch gap-3 mb-6">
-                      ${!multiPackMode && html`
-                        <div class="flex items-center justify-between border border-[#1C1614]/30 bg-white px-2 h-12 sm:w-32 shrink-0">
-                          <button type="button" onClick=${() => setProductQty(Math.max(1, productQty - 1))} class="w-9 h-full text-base font-bold">−S</button>
-                          <span class="text-xs font-extrabold text-[#1C1614] select-none">${productQty}</span>
-                          <button type="button" onClick=${() => setProductQty(productQty + 1)} class="w-9 h-full text-base font-bold">+</button>
-                        </div>
-                      `}
-
-                      <div class="grid grid-cols-2 gap-3 flex-1">
-                        <button
-                          type="button"
-                          onClick=${() => handleAddToCart(false)}
-                          class="h-12 border border-[#7C2517] text-[#7C2517] text-xs font-bold uppercase tracking-widest hover:bg-[#7C2517]/10 transition"
-                        >
-                          ADD TO CART
-                        </button>
-                        <button
-                          type="button"
-                          onClick=${() => handleAddToCart(true)}
-                          class="h-12 bg-[#7C2517] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#5E1B10] transition shadow-sm"
-                        >
-                          ORDER
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="border-t border-[#E6DFD3] pt-5 space-y-2.5 text-xs text-neutral-700 leading-relaxed">
-                      <p><strong class="text-[#1C1614] uppercase">Specification:</strong> ${selectedProduct.fabricSpecs}</p>
-                      <p><strong class="text-[#1C1614] uppercase">Delivery & Exchange:</strong> ${selectedProduct.deliveryText || settings.defaultDeliveryText}</p>
                     </div>
                   </div>
-                </div>
-              </div>
+                `;
+              })()}
 
               ${showSizeChartModal && html`
                 <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick=${() => setShowSizeChartModal(false)}>
@@ -4251,7 +4933,7 @@
             </div>
           `}
 
-          <!-- VIEW 3: CHECKOUT (WITHOUT VISIBLE ORDER NUMBER) -->
+          <!-- VIEW 3: CHECKOUT (WITH PRODUCT-SPECIFIC DELIVERY CHARGE & OPTIONAL CUSTOMER NOTE) -->
           ${view === "checkout" && html`
             <div class="max-w-4xl mx-auto px-3 sm:px-6 py-8 sm:py-10 flex-1 w-full">
               ${confirmedOrder ? html`
@@ -4277,6 +4959,7 @@
                       <p>Phone: ${confirmedOrder.customer.phone}</p>
                       ${confirmedOrder.customer.email && html`<p>Email: ${confirmedOrder.customer.email}</p>`}
                       <p>Address: ${confirmedOrder.customer.address}</p>
+                      ${confirmedOrder.customer.note && html`<p>Note: ${confirmedOrder.customer.note}</p>`}
                     </div>
 
                     <table class="w-full text-xs border-t border-b border-[#E6DFD3] my-4">
@@ -4370,6 +5053,15 @@
                       <label class="block text-xs font-semibold mb-1">Full Address *</label>
                       <textarea required rows="2" value=${customerForm.address} onInput=${e => setCustomerForm({ ...customerForm, address: e.target.value })} class="w-full p-3 border border-[#E6DFD3] text-xs outline-none focus:border-[#7C2517]" placeholder="House, Road, Area, District"></textarea>
                     </div>
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Delivery Note / Instruction (Optional)</label>
+                      <input
+                        value=${customerForm.note || ""}
+                        onInput=${e => setCustomerForm({ ...customerForm, note: e.target.value })}
+                        class="w-full p-2.5 border border-[#E6DFD3] text-xs outline-none focus:border-[#7C2517]"
+                        placeholder="e.g. Call before delivery / Deliver in afternoon"
+                      />
+                    </div>
                     <div class="grid grid-cols-2 gap-3 pt-1">
                       <button type="button" onClick=${() => setCustomerForm({ ...customerForm, zone: "inside" })} class="p-3 border text-xs font-semibold text-left transition ${customerForm.zone !== "outside" ? "border-[#7C2517] bg-[#7C2517]/10 text-[#7C2517]" : "border-[#E6DFD3]"}">
                         <div>Inside Dhaka</div>
@@ -4394,9 +5086,9 @@
                               <p class="font-bold text-[#7C2517] mt-0.5">৳ ${item.price * item.qty}</p>
                             </div>
                             <div class="flex items-center border border-[#E6DFD3] bg-[#FAF7F2] shrink-0">
-                              <button type="button" onClick=${() => updateCartItemQty(item.key, -1)} class="px-2 py-1 font-bold">−S</button>
+                              <button type="button" onClick=${() => updateCartItemQty(item.key, -1)} class="px-2.5 py-1 font-bold">−</button>
                               <span class="px-2 font-bold">${item.qty}</span>
-                              <button type="button" onClick=${() => updateCartItemQty(item.key, 1)} class="px-2 py-1 font-bold">+</button>
+                              <button type="button" onClick=${() => updateCartItemQty(item.key, 1)} class="px-2.5 py-1 font-bold">+</button>
                             </div>
                           </div>
                         `)}
@@ -4404,7 +5096,7 @@
                     </div>
 
                     <div class="border-t border-[#E6DFD3] pt-4 mt-4 space-y-2 text-xs">
-                      <div class="flex justify-between"><span>Subtotal</span><span>৳ ${subtotal}</span></div>
+                      <div class="flex justify-between"><span>Subtotal (${totalItemsCount} Pcs)</span><span>৳ ${subtotal}</span></div>
                       <div class="flex justify-between">
                         <span>Delivery (${customerForm.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka"})</span>
                         <span class="font-semibold">${deliveryCharge === 0 ? "FREE" : `৳ ${deliveryCharge}`}</span>
@@ -4872,7 +5564,7 @@
                   <li><button onClick=${() => setInfoModal({ title: `About ${settings.brandName}`, body: `${settings.brandName} is a premier lifestyle clothing brand in Bangladesh offering export-quality menswear, womenswear, kids wear, and heavy winter collections.` })} class="hover:text-white transition">About Us</button></li>
                   <li><button onClick=${() => setInfoModal({ title: "Return & Exchange Policy", body: settings.defaultDeliveryText || "Open Box Delivery Available. Easy 7-Day Size Exchange." })} class="hover:text-white transition">Return & Exchange Policy</button></li>
                   <li><button onClick=${() => setInfoModal({ title: "Privacy Policy", body: "Your contact details and delivery information are strictly kept confidential and used only for order delivery and support." })} class="hover:text-white transition">Privacy Policy</button></li>
-                  <li><button onClick=${() => setInfoModal({ title: "Terms & Conditions", body: `All orders include Open Box Delivery inspection. Inside Dhaka delivery charge is ৳${settings.insideDhaka} and Outside Dhaka is ৳${settings.outsideDhaka}.` })} class="hover:text-white transition">Terms & Conditions</button></li>
+                  <li><button onClick=${() => setInfoModal({ title: "Terms & Conditions", body: `All orders include Open Box Delivery inspection. Delivery charge is calculated automatically based on product and delivery zone.` })} class="hover:text-white transition">Terms & Conditions</button></li>
                 </ul>
               </div>
 
