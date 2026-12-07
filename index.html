@@ -19,7 +19,7 @@
   <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 
   <!-- Dynamic Favicon -->
-  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C2517'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23FAF7F2' font-family='Montserrat,sans-serif' font-weight='800' font-size='56'>S</text></svg>" />
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C2517'/></svg>" />
 
   <!-- Single Unified Brand Font: Montserrat -->
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -113,7 +113,7 @@
     }
     @keyframes brandLogoBreathe {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.07); }
+      50% { transform: scale(1.06); }
     }
     @keyframes brandProgressSlide {
       0% { transform: translateX(-100%); }
@@ -191,17 +191,11 @@
     };
 
     // ============================================================================
-    // 2. UNIFIED BRAND LOGO MARK & CLEAN LINE SVG ICONS
+    // 2. UNIFIED BRAND LOGO MARK (STRICT: NO "S" PLACEHOLDER EVER)
     // ============================================================================
     const BrandLogoMark = ({ logoUrl, brandName = "SMART OUTFIT", sizeClass = "w-9 h-9 sm:w-10 sm:h-10" }) => {
-      if (logoUrl) {
-        return html`<img src=${logoUrl} alt=${brandName} crossorigin="anonymous" class="${sizeClass} object-contain rounded-full flex-shrink-0 bg-white border border-[#E6DFD3]/60" />`;
-      }
-      return html`
-        <div class="${sizeClass} rounded-full bg-[#7C2517] text-[#FAF7F2] border border-[#E6DFD3] flex items-center justify-center font-extrabold text-sm flex-shrink-0">
-          S
-        </div>
-      `;
+      if (!logoUrl) return null;
+      return html`<img src=${logoUrl} alt=${brandName} crossorigin="anonymous" class="${sizeClass} object-contain rounded-full flex-shrink-0 bg-white border border-[#E6DFD3]/60" />`;
     };
 
     const IconSearch = () => html`<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
@@ -264,7 +258,6 @@
       if (colorObj.sizeStocks && typeof colorObj.sizeStocks === "object" && colorObj.sizeStocks[sz] !== undefined && colorObj.sizeStocks[sz] !== "") {
         return Math.max(0, Number(colorObj.sizeStocks[sz]) || 0);
       }
-      // Fallback default stock for existing running products until admin sets custom numbers
       return 30;
     };
 
@@ -373,7 +366,7 @@
       insideDhaka: 75,
       outsideDhaka: 135,
       globalFreeDelivery: false,
-      minSpendFreeDelivery: 1000,
+      minSpendFreeDelivery: 0,
       enableMinSpendRule: false,
       emailWebhookUrl: "",
       facebookUrl: "https://www.facebook.com/smartoutfit",
@@ -524,14 +517,12 @@
       return `${cleanName}-${prod.id}`;
     };
 
-    // SHORT & CLEAN PRODUCT LINK FOR ADS (?p=SO-xxxx)
     const getProductDirectAdUrl = (prod) => {
       if (!prod) return window.location.origin + window.location.pathname;
       const shortCode = prod.id || prod.sku || makeProductSlug(prod);
       return `${window.location.origin}${window.location.pathname}?p=${encodeURIComponent(shortCode)}`;
     };
 
-    // 100% BACKWARD COMPATIBLE MATCHER (Supports both new ?p= and old ?product= links)
     const matchProductFromParam = (paramStr, list) => {
       if (!paramStr || !Array.isArray(list)) return null;
       const clean = decodeURIComponent(paramStr).trim();
@@ -564,10 +555,9 @@
       const [showPromoModal, setShowPromoModal] = useState(false);
       const [submittingOrderBusy, setSubmittingOrderBusy] = useState(false);
 
-      // Image Zoom States (Hover Magnifier + Fullscreen Modal)
+      // Clean Fullscreen Modal Zoom States (No buggy inline hover zoom)
       const [zoomModalPhoto, setZoomModalPhoto] = useState("");
       const [zoomScale, setZoomScale] = useState(1.8);
-      const [hoverZoomPos, setHoverZoomPos] = useState({ active: false, x: 50, y: 50 });
 
       useEffect(() => {
         try {
@@ -586,7 +576,8 @@
           delete parsed.adminPin;
           delete parsed.adminPinHash;
           parsed.mainCategories = FIVE_MAIN_CATEGORIES;
-          parsed.globalFreeDelivery = isStrictTrue(parsed.globalFreeDelivery);
+          parsed.globalFreeDelivery = false;
+          parsed.enableMinSpendRule = false;
           parsed.promoPopupEnabled = isStrictTrue(parsed.promoPopupEnabled);
           if (Array.isArray(parsed.heroBanners)) {
             parsed.heroBanners = parsed.heroBanners.filter(b => b?.image && !isDemoSuitBanner(b.image));
@@ -657,16 +648,18 @@
 
       const [cart, setCart] = useState([]);
       const [cartOpen, setCartOpen] = useState(false);
+      // STRICT: Delivery Zone starts empty ("") so customer MUST manually choose Inside or Outside Dhaka
       const [customerForm, setCustomerForm] = useState(() => ({
         name: loggedInCustomer?.name || "",
         phone: loggedInCustomer?.phone || "01",
         email: loggedInCustomer?.email || "",
         address: loggedInCustomer?.address || "",
-        zone: loggedInCustomer?.zone === "outside" ? "outside" : "inside",
+        zone: "",
         note: "",
         botTrap: ""
       }));
       const [phoneError, setPhoneError] = useState("");
+      const [zoneError, setZoneError] = useState(false);
       const [confirmedOrder, setConfirmedOrder] = useState(null);
       const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -709,7 +702,6 @@
         setTimeout(() => setToast(""), 3000);
       };
 
-      // Keep selectedProduct synced with live stock updates in products array
       useEffect(() => {
         if (selectedProduct) {
           const fresh = products.find(p => p.id === selectedProduct.id);
@@ -717,7 +709,6 @@
         }
       }, [products]);
 
-      // Dynamic Homepage Organization + ItemList JSON-LD Schema for Google SEO
       useEffect(() => {
         if (view === "store" && products.length > 0) {
           const schemaEl = document.getElementById("dynamic-json-ld");
@@ -923,7 +914,8 @@
             isStockOut: isStrictTrue(p.isStockOut),
             regularPrice: Number(p.regularPrice) || 0,
             discountPrice: Number(p.discountPrice) || 0,
-            freeDelivery: isStrictTrue(p.freeDelivery)
+            freeDelivery: isStrictTrue(p.freeDelivery),
+            freeDeliveryMinQty: Number(p.freeDeliveryMinQty) || 0
           }));
 
           db.collection("smart_outfit_store").doc("products").set({
@@ -939,7 +931,6 @@
         }
       };
 
-      // Automatically Deduct or Restore Color/Size Stock on Order Placement or Cancellation
       const adjustInventoryForOrderItems = async (orderItems, direction = -1) => {
         if (!Array.isArray(orderItems) || orderItems.length === 0) return;
         const nextProducts = JSON.parse(JSON.stringify(products));
@@ -1115,7 +1106,6 @@
         }
       }, [settings.metaPixelId, settings.ga4Id, settings.googleAdsId]);
 
-      // QUOTA OPTIMIZED MARKETING TRACKER (100% SAFE FOR RUNNING ADS)
       const fireMarketingEvent = async (eventName, payload = {}, userInfo = {}) => {
         const eventId = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const source = getTrafficSource();
@@ -1301,7 +1291,8 @@
               delete loaded.adminPin;
               delete loaded.adminPinHash;
               loaded.mainCategories = FIVE_MAIN_CATEGORIES;
-              loaded.globalFreeDelivery = isStrictTrue(loaded.globalFreeDelivery);
+              loaded.globalFreeDelivery = false;
+              loaded.enableMinSpendRule = false;
               loaded.promoPopupEnabled = isStrictTrue(loaded.promoPopupEnabled);
               if (Array.isArray(loaded.heroBanners)) {
                 loaded.heroBanners = loaded.heroBanners.filter(b => b?.image && !isDemoSuitBanner(b.image));
@@ -1418,7 +1409,7 @@
         setSizePromptWarning(false);
         setProductQty(1);
         setMultiPackMode(false);
-        setHoverZoomPos({ active: false, x: 50, y: 50 });
+        setZoomModalPhoto("");
 
         const firstColorObj = prod.colors?.[0];
         const firstColorSizes = (firstColorObj?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean);
@@ -1526,6 +1517,7 @@
         setCart(updatedCart);
         setCartOpen(false);
         setConfirmedOrder(null);
+        setZoneError(false);
         setCleanBrowserUrl("checkout");
         setView("checkout");
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -1636,6 +1628,7 @@
         if (directOrder) {
           setCartOpen(false);
           setConfirmedOrder(null);
+          setZoneError(false);
           setCleanBrowserUrl("checkout");
           setView("checkout");
           window.scrollTo({ top: 0, behavior: "instant" });
@@ -1672,17 +1665,22 @@
       };
 
       // ============================================================================
-      // PRODUCT-SPECIFIC DELIVERY CHARGE & EXTRA PIECE FEE ENGINE
+      // PRODUCT-SPECIFIC DELIVERY CHARGE & PIECE-BASED FREE DELIVERY ENGINE
       // ============================================================================
       const verifiedCart = useMemo(() => {
         return cart.map(item => {
           const officialProd = products.find(p => p.id === item.productId);
           const verifiedPrice = Math.max(1, officialProd ? Number(officialProd.discountPrice) : Number(item.price));
           const verifiedFreeDel = officialProd ? isStrictTrue(officialProd.freeDelivery) : isStrictTrue(item.freeDelivery);
+          const freeMinQty = officialProd?.freeDeliveryMinQty !== undefined
+            ? Number(officialProd.freeDeliveryMinQty)
+            : (verifiedFreeDel ? 1 : 0);
+
           return {
             ...item,
             price: verifiedPrice,
             freeDelivery: verifiedFreeDel,
+            freeDeliveryMinQty: freeMinQty,
             insideDhakaCharge: officialProd?.insideDhakaCharge !== undefined ? Number(officialProd.insideDhakaCharge) : 75,
             outsideDhakaCharge: officialProd?.outsideDhakaCharge !== undefined ? Number(officialProd.outsideDhakaCharge) : 135,
             extraPieceCharge: officialProd?.extraPieceCharge !== undefined ? Number(officialProd.extraPieceCharge) : 20,
@@ -1695,18 +1693,33 @@
       const subtotal = verifiedCart.reduce((sum, item) => sum + item.price * item.qty, 0);
       const totalItemsCount = verifiedCart.reduce((sum, item) => sum + item.qty, 0);
 
-      // Calculate Delivery Charge for Inside & Outside Dhaka Based on Product Rules
+      // Calculate Delivery Charge for Inside & Outside Dhaka Based on Product Rules & Piece-Based Free Delivery
       const calcCartDeliveryForZone = (zoneType) => {
         if (verifiedCart.length === 0) return zoneType === "outside" ? 135 : 75;
-        const nonFreeItems = verifiedCart.filter(i => !isStrictTrue(i.freeDelivery));
-        if (nonFreeItems.length === 0) return 0; // All items in cart have Free Delivery
+
+        // Check total quantity per productId for 2+ or 3+ piece free delivery rules
+        const qtyByProdId = {};
+        verifiedCart.forEach(i => {
+          qtyByProdId[i.productId] = (qtyByProdId[i.productId] || 0) + i.qty;
+        });
+
+        const chargeableItems = verifiedCart.filter(i => {
+          if (isStrictTrue(i.freeDelivery)) return false;
+          const minFreeQty = Number(i.freeDeliveryMinQty) || 0;
+          if (minFreeQty > 0 && (qtyByProdId[i.productId] || totalItemsCount) >= minFreeQty) {
+            return false; // Qualifies for 1+, 2+, or 3+ piece Free Delivery!
+          }
+          return true;
+        });
+
+        if (chargeableItems.length === 0) return 0;
 
         let maxBaseRate = 0;
         let maxExtraFeePerPc = 0;
         let minStartPiece = 3;
         let totalChargeableQty = 0;
 
-        nonFreeItems.forEach(item => {
+        chargeableItems.forEach(item => {
           const base = zoneType === "outside"
             ? (Number(item.outsideDhakaCharge) >= 0 ? Number(item.outsideDhakaCharge) : 135)
             : (Number(item.insideDhakaCharge) >= 0 ? Number(item.insideDhakaCharge) : 75);
@@ -1728,11 +1741,12 @@
       const insideRate = calcCartDeliveryForZone("inside");
       const outsideRate = calcCartDeliveryForZone("outside");
       const isFreeDelivery = verifiedCart.length > 0 && insideRate === 0 && outsideRate === 0;
-      const deliveryCharge = customerForm.zone === "outside" ? outsideRate : insideRate;
+      const hasSelectedZone = customerForm.zone === "inside" || customerForm.zone === "outside";
+      const deliveryCharge = !hasSelectedZone ? 0 : (customerForm.zone === "outside" ? outsideRate : insideRate);
       const grandTotal = verifiedCart.length === 0 ? 0 : Math.max(1, subtotal + deliveryCharge);
 
       // ============================================================================
-      // ORDER SUBMISSION + AUTOMATIC COLOR/SIZE STOCK DEDUCTION
+      // ORDER SUBMISSION + MANDATORY ZONE CHECK + AUTO STOCK DEDUCTION
       // ============================================================================
       const submitOrder = async (e) => {
         e.preventDefault();
@@ -1749,6 +1763,14 @@
           return;
         }
         setPhoneError("");
+
+        // Mandatory Delivery Zone Verification (Must manually click Inside Dhaka or Outside Dhaka)
+        if (customerForm.zone !== "inside" && customerForm.zone !== "outside") {
+          setZoneError(true);
+          notify("⚠️ Please select Inside Dhaka or Outside Dhaka!");
+          return;
+        }
+        setZoneError(false);
         setSubmittingOrderBusy(true);
 
         const now = new Date();
@@ -1758,6 +1780,8 @@
 
         const cleanPhone = customerForm.phone.trim();
         const cleanNote = (customerForm.note || "").trim();
+        const finalDelCharge = customerForm.zone === "outside" ? outsideRate : insideRate;
+        const finalGrandTotal = Math.max(1, subtotal + finalDelCharge);
 
         const newOrder = {
           orderId: internalDocId,
@@ -1777,8 +1801,8 @@
           },
           items: [...verifiedCart],
           subtotal,
-          deliveryCharge,
-          grandTotal,
+          deliveryCharge: finalDelCharge,
+          grandTotal: finalGrandTotal,
           status: "Pending",
           stockDeducted: true,
           trafficSource: getTrafficSource()
@@ -1793,7 +1817,7 @@
           maskedName: maskCustomerName(newOrder.customer.name),
           maskedPhone: maskCustomerPhone(cleanPhone),
           maskedAddress: maskCustomerAddress(newOrder.customer.address),
-          grandTotal,
+          grandTotal: finalGrandTotal,
           itemCount: totalItemsCount,
           itemsSummary: verifiedCart.map(i => `${i.nameEn} (${i.size}) x${i.qty}`).join(", ")
         };
@@ -1810,7 +1834,6 @@
           db.collection("smart_outfit_tracking").doc(internalDocId).set(maskedTrackRecord).catch(() => {});
         }
 
-        // Automatically Deduct Ordered Qty from Specific Color & Size Stock
         await adjustInventoryForOrderItems(verifiedCart, -1);
 
         if (adminAuthenticated) {
@@ -1822,7 +1845,7 @@
 
         fireMarketingEvent("Purchase", {
           order_id: internalDocId,
-          value: grandTotal,
+          value: finalGrandTotal,
           content_ids: verifiedCart.map(i => i.productId),
           content_name: verifiedCart.map(i => i.nameEn).join(", "),
           num_items: totalItemsCount
@@ -1857,8 +1880,8 @@
               Delivery_Zone: customerForm.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka",
               Delivery_Note: cleanNote || "N/A",
               Ordered_Items: verifiedCart.map(i => `${i.nameEn} (${i.color} / Size: ${i.size}) x${i.qty}`).join(" | "),
-              Delivery_Charge: `BDT ${deliveryCharge}`,
-              Total_Payable_COD: `BDT ${grandTotal}`,
+              Delivery_Charge: `BDT ${finalDelCharge}`,
+              Total_Payable_COD: `BDT ${finalGrandTotal}`,
               Traffic_Source: newOrder.trafficSource
             })
           }).catch(() => {});
@@ -1867,7 +1890,7 @@
         setSubmittingOrderBusy(false);
         setConfirmedOrder(newOrder);
         setCart([]);
-        setCustomerForm(prev => ({ ...prev, note: "" }));
+        setCustomerForm(prev => ({ ...prev, zone: "", note: "" }));
         notify("✓ Order Confirmed!");
       };
 
@@ -1975,7 +1998,6 @@
         const wasCancelOrReturn = ["Cancelled", "Returned"].includes(targetOrder.status);
         let nextStockDeducted = targetOrder.stockDeducted !== false;
 
-        // Restore stock if Cancelled/Returned, or re-deduct if reactivated
         if (isCancelOrReturn && nextStockDeducted) {
           await adjustInventoryForOrderItems(targetOrder.items || [], +1);
           nextStockDeducted = false;
@@ -2129,7 +2151,6 @@
         return sameCat.length > 0 ? sameCat.slice(0, 4) : products.filter(p => p.id !== selectedProduct.id).slice(0, 4);
       }, [selectedProduct, products]);
 
-      // Count Orders per Phone Number for Repeat/Duplicate Detection Badge
       const phoneOrderCounts = useMemo(() => {
         const map = {};
         orders.forEach(o => {
@@ -2215,6 +2236,7 @@
           extraPieceCharge: 20,
           extraChargeStartQty: 3,
           freeDelivery: false,
+          freeDeliveryMinQty: 0,
           fabricSpecs: "98% Cotton, 2% Spandex | Export Quality",
           deliveryText: settings.defaultDeliveryText || "Open Box Delivery Available. Easy 7-Day Size Exchange.",
           sizeChart: "Waist: 28, 30, 32, 34, 36",
@@ -2257,10 +2279,15 @@
           };
         });
 
+        const freeMinQty = editingProduct.freeDeliveryMinQty !== undefined
+          ? Number(editingProduct.freeDeliveryMinQty)
+          : (isStrictTrue(editingProduct.freeDelivery) ? 1 : 0);
+
         const finalProd = {
           ...editingProduct,
           isStockOut: isStrictTrue(editingProduct.isStockOut),
-          freeDelivery: isStrictTrue(editingProduct.freeDelivery),
+          freeDeliveryMinQty: freeMinQty,
+          freeDelivery: freeMinQty === 1,
           insideDhakaCharge: editingProduct.insideDhakaCharge !== undefined ? Number(editingProduct.insideDhakaCharge) : 75,
           outsideDhakaCharge: editingProduct.outsideDhakaCharge !== undefined ? Number(editingProduct.outsideDhakaCharge) : 135,
           extraPieceCharge: editingProduct.extraPieceCharge !== undefined ? Number(editingProduct.extraPieceCharge) : 20,
@@ -2329,7 +2356,7 @@
           phone: safeSessionProfile.phone,
           email: safeSessionProfile.email,
           address: safeSessionProfile.address,
-          zone: safeSessionProfile.zone || "inside"
+          zone: ""
         }));
         notify("Account Created & Logged In!");
       };
@@ -2383,7 +2410,7 @@
           phone: safeSessionProfile.phone,
           email: safeSessionProfile.email,
           address: safeSessionProfile.address,
-          zone: safeSessionProfile.zone || "inside"
+          zone: ""
         }));
         notify(`Welcome back, ${safeSessionProfile.name}!`);
       };
@@ -2441,23 +2468,25 @@
         </div>
       `;
 
-      // BRAND MOTION LOGO PRELOADER (Replaces Dull Loading Screen)
+      // STRICT MOTION LOGO PRELOADER (ONLY REAL LOGO MOTION OR CLEAN BAR — NEVER AN "S" CIRCLE)
       const renderStoreSkeleton = () => html`
         <div class="min-h-[68vh] w-full flex flex-col items-center justify-center px-4 py-16 bg-[#FAF7F2]">
-          <div class="relative flex items-center justify-center mb-5">
-            <div class="absolute w-20 h-20 rounded-full border-2 border-[#7C2517]/50 motion-ring"></div>
-            <div class="motion-logo-box relative z-10 p-1.5 rounded-full bg-white shadow-md border border-[#E6DFD3]">
-              <${BrandLogoMark} logoUrl=${settings.logoUrl} brandName=${settings.brandName} sizeClass="w-14 h-14" />
+          ${settings.logoUrl && html`
+            <div class="relative flex items-center justify-center mb-5">
+              <div class="absolute w-20 h-20 rounded-full border-2 border-[#7C2517]/45 motion-ring"></div>
+              <div class="motion-logo-box relative z-10 p-1.5 rounded-full bg-white shadow-sm border border-[#E6DFD3]">
+                <img src=${settings.logoUrl} alt=${settings.brandName} class="w-14 h-14 object-contain rounded-full" />
+              </div>
             </div>
-          </div>
-          <h2 class="brand-wordmark text-base sm:text-lg tracking-widest mb-2">${settings.brandName}</h2>
-          <div class="w-40 h-1 bg-[#E6DFD3] overflow-hidden rounded-full">
+          `}
+          <h2 class="brand-wordmark text-base sm:text-lg tracking-widest mb-3">${settings.brandName}</h2>
+          <div class="w-36 h-1 bg-[#E6DFD3] overflow-hidden rounded-full">
             <div class="w-1/2 h-full bg-[#7C2517] motion-bar-fill"></div>
           </div>
         </div>
       `;
 
-      // PRODUCT CARD WITH LIVE STOCK COUNTER & BLUR STOCK-OUT BADGE
+      // CLEAN PRODUCT CARD (SINGLE-LINE PRICE, NO CLUTTERED STOCK NUMBER ON HOMEPAGE)
       const renderProductCard = (prod) => {
         const firstPhoto = getProductPrimaryPhoto(prod);
         const totalStock = getProductTotalStock(prod);
@@ -2507,16 +2536,11 @@
               <h3 class="text-xs sm:text-[13px] font-semibold text-[#1C1614] group-hover:text-[#7C2517] transition truncate">
                 ${prod.nameEn}
               </h3>
-              <div class="flex items-center justify-between gap-1 mt-0.5 mb-2">
-                <div class="flex items-baseline gap-1.5">
-                  <span class="text-xs sm:text-sm font-extrabold text-[#7C2517]">৳ ${prod.discountPrice}.00</span>
-                  ${prod.regularPrice > prod.discountPrice && html`
-                    <span class="text-[10px] line-through text-neutral-400">৳ ${prod.regularPrice}</span>
-                  `}
-                </div>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 ${isOut ? "bg-red-50 text-red-600" : "bg-[#FAF7F2] text-emerald-700 border border-[#E6DFD3]"}">
-                  ${isOut ? "Out of Stock" : `Stock: ${totalStock}`}
-                </span>
+              <div class="flex items-baseline gap-2 mt-0.5 mb-2.5 whitespace-nowrap overflow-hidden">
+                <span class="text-xs sm:text-sm font-extrabold text-[#7C2517]">৳ ${prod.discountPrice}.00</span>
+                ${prod.regularPrice > prod.discountPrice && html`
+                  <span class="text-[11px] line-through text-neutral-400">৳ ${prod.regularPrice}.00</span>
+                `}
               </div>
             </div>
             <button
@@ -2784,7 +2808,7 @@
                 </div>
               `}
 
-              <!-- TAB 2: ORDERS (WITH WAITING, PARTIAL, EMAIL DISPLAY, SEARCH, DUPLICATE BADGE & WHATSAPP) -->
+              <!-- TAB 2: ORDERS (SOFT CLEAN WHATSAPP BUTTON WITHOUT ICON/NEON GREEN) -->
               ${adminTab === "orders" && currentAdminProfile.tabs.includes("orders") && html`
                 <div class="space-y-5">
                   <div class="bg-white p-4 border border-[#E6DFD3] space-y-3">
@@ -2837,11 +2861,11 @@
                               <span class="px-2 py-0.5 bg-[#FAF7F2] border border-[#E6DFD3] text-[10px] font-bold">Source: ${ord.trafficSource || "Direct"}</span>
                               ${repeatCount > 1 && html`
                                 <span class="px-2 py-0.5 bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">
-                                  ⚠️ Repeat Phone (${repeatCount} Orders)
+                                  Repeat Phone (${repeatCount} Orders)
                                 </span>
                               `}
                               ${ord.status === "Waiting" && html`
-                                <span class="px-2 py-0.5 bg-amber-600 text-white text-[10px] font-bold uppercase">⏳ Waiting</span>
+                                <span class="px-2 py-0.5 bg-amber-600 text-white text-[10px] font-bold uppercase">Waiting</span>
                               `}
                             </div>
 
@@ -2859,8 +2883,8 @@
                             <p class="text-neutral-600">${ord.customer.address} <span class="text-[11px] font-bold text-[#7C2517]">(${ord.customer?.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka"} — Del: ৳${ord.deliveryCharge || 0})</span></p>
 
                             ${ord.customer?.note && html`
-                              <div class="p-2 bg-amber-50 border-l-4 border-amber-500 text-amber-900 font-semibold">
-                                📝 Customer Note: ${ord.customer.note}
+                              <div class="p-2 bg-[#FAF7F2] border-l-4 border-[#7C2517] text-[#1C1614] font-semibold">
+                                Note: ${ord.customer.note}
                               </div>
                             `}
 
@@ -2878,9 +2902,9 @@
                                 href="https://wa.me/${formatWhatsAppNumber(cPhone)}?text=${encodeURIComponent(waMsg)}"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="px-3 py-1.5 bg-[#25D366] text-white font-bold hover:opacity-90 transition"
+                                class="px-3 py-1.5 border border-[#E6DFD3] bg-[#FAF7F2] text-[#1C1614] font-semibold hover:border-[#7C2517] hover:text-[#7C2517] transition"
                               >
-                                💬 WhatsApp
+                                WhatsApp
                               </a>
                               <button
                                 onClick=${() => {
@@ -2930,7 +2954,7 @@
                 </div>
               `}
 
-              <!-- TAB 3: PRODUCTS (WITH COLOR & SIZE LIVE STOCK + PRODUCT-SPECIFIC DELIVERY CHARGE) -->
+              <!-- TAB 3: PRODUCTS (WITH 2-PC / 3-PC FREE DELIVERY CONDITION DROPDOWN) -->
               ${adminTab === "products" && currentAdminProfile.tabs.includes("products") && html`
                 <div class="space-y-6">
                   <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 sm:p-5 border border-[#E6DFD3]">
@@ -2948,7 +2972,7 @@
                       <div class="flex justify-between items-center border-b border-[#E6DFD3] pb-3">
                         <div>
                           <h3 class="font-bold text-sm uppercase text-[#7C2517]">Edit / Add Product</h3>
-                          <p class="text-[11px] text-neutral-500">Total Available Stock across all colors & sizes: <strong class="text-emerald-700">${getProductTotalStock(editingProduct)} Pcs</strong></p>
+                          <p class="text-[11px] text-neutral-500">Total Stock across all colors & sizes: <strong class="text-emerald-700">${getProductTotalStock(editingProduct)} Pcs</strong></p>
                         </div>
                         <button type="button" onClick=${() => setEditingProduct(null)} class="text-neutral-500 hover:text-black font-bold">Close ✕</button>
                       </div>
@@ -3003,21 +3027,33 @@
                         </div>
                       </div>
 
-                      <!-- PRODUCT-SPECIFIC DELIVERY CHARGE & EXTRA PIECE RULES -->
+                      <!-- PRODUCT-SPECIFIC DELIVERY CHARGE & 2-PC/3-PC FREE DELIVERY RULES -->
                       <div class="p-4 bg-[#FAF7F2] border-2 border-[#7C2517]/30 space-y-3">
-                        <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div class="flex flex-wrap justify-between items-center gap-3">
                           <div>
-                            <h4 class="font-bold uppercase text-[#7C2517]">🚚 Product Delivery Charge & Multi-Piece Rules</h4>
-                            <p class="text-[11px] text-neutral-500">Configure exact delivery charge & extra piece rate for this product</p>
+                            <h4 class="font-bold uppercase text-[#7C2517]">Product Delivery Charge & Multi-Piece Rules</h4>
+                            <p class="text-[11px] text-neutral-500">Configure exact delivery charge, extra piece rate, or 2/3-piece Free Delivery</p>
                           </div>
-                          <label class="flex items-center gap-2 font-bold text-emerald-700 bg-white px-3 py-1.5 border border-[#E6DFD3] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked=${isStrictTrue(editingProduct.freeDelivery)}
-                              onChange=${e => setEditingProduct({ ...editingProduct, freeDelivery: e.target.checked })}
-                            />
-                            <span>Free Delivery on this Product</span>
-                          </label>
+                          <div class="flex items-center gap-2 bg-white px-3 py-1.5 border border-[#E6DFD3]">
+                            <label class="text-[11px] font-bold text-[#7C2517] whitespace-nowrap">Free Delivery Rule:</label>
+                            <select
+                              value=${editingProduct.freeDeliveryMinQty !== undefined ? editingProduct.freeDeliveryMinQty : (isStrictTrue(editingProduct.freeDelivery) ? 1 : 0)}
+                              onChange=${e => {
+                                const minQ = Number(e.target.value);
+                                setEditingProduct({
+                                  ...editingProduct,
+                                  freeDeliveryMinQty: minQ,
+                                  freeDelivery: minQ === 1
+                                });
+                              }}
+                              class="p-1.5 border border-[#E6DFD3] bg-[#FAF7F2] font-extrabold text-emerald-800 text-xs"
+                            >
+                              <option value=${0}>No Free Delivery (Always Charge)</option>
+                              <option value=${2}>Free Delivery on 2+ Pieces</option>
+                              <option value=${3}>Free Delivery on 3+ Pieces</option>
+                              <option value=${1}>Always Free Delivery (Even 1 Piece)</option>
+                            </select>
+                          </div>
                         </div>
 
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -3055,8 +3091,8 @@
                               onChange=${e => setEditingProduct({ ...editingProduct, extraChargeStartQty: Number(e.target.value) })}
                               class="w-full p-2 border border-[#E6DFD3] bg-white font-bold"
                             >
-                              <option value=${2}>From 2nd Piece (e.g. Heavy/Denim)</option>
-                              <option value=${3}>From 3rd Piece (e.g. Regular/Cargo)</option>
+                              <option value=${2}>From 2nd Piece</option>
+                              <option value=${3}>From 3rd Piece</option>
                               <option value=${4}>From 4th Piece</option>
                               <option value=${99}>Never Add Extra Charge</option>
                             </select>
@@ -3080,7 +3116,7 @@
                             checked=${isStrictTrue(editingProduct.isStockOut)}
                             onChange=${e => setEditingProduct({ ...editingProduct, isStockOut: e.target.checked })}
                           />
-                          <span>⛔ Force Mark Entire Product as STOCK OUT</span>
+                          <span>Force Mark Entire Product as STOCK OUT</span>
                         </label>
                       </div>
 
@@ -3142,7 +3178,7 @@
                             }}
                             class="px-3 py-1.5 bg-[#1C1614] text-white font-bold text-[11px]"
                           >
-                            ⚡ Auto-Fill Standard Size Guide
+                            Auto-Fill Standard Size Guide
                           </button>
                         </div>
 
@@ -3282,7 +3318,7 @@
                                 <div class="p-3 bg-white border border-[#E6DFD3] space-y-2">
                                   <div class="flex flex-wrap justify-between items-center gap-2">
                                     <span class="text-[11px] font-bold uppercase text-[#7C2517]">
-                                      📦 Stock Quantity by Size (${col.name}) — Set 0 for Stock Out:
+                                      Stock Quantity by Size (${col.name}) — Set 0 for Stock Out:
                                     </span>
                                     <span class="text-[11px] font-bold text-emerald-700">
                                       ${col.name} Subtotal: ${colorTotalStock} Pcs
@@ -3392,7 +3428,7 @@
                             <div class="flex items-center gap-2">
                               <span class="text-[10px] font-bold uppercase text-neutral-400">${p.mainCategory} / ${p.subCategory}</span>
                               <span class="px-2 py-0.5 text-[10px] font-extrabold ${isOut ? "bg-red-100 text-red-700" : "bg-emerald-50 text-emerald-700"}">
-                                ${isOut ? "STOCK OUT (0)" : `In Stock: ${pTotalStock} Pcs`}
+                                ${isOut ? "STOCK OUT (0)" : `Stock: ${pTotalStock} Pcs`}
                               </span>
                             </div>
                             <h4 class="font-bold text-sm truncate mt-0.5">${p.nameEn}</h4>
@@ -3783,7 +3819,7 @@
                           onClick=${downloadFacebookCatalogCSV}
                           class="px-4 py-2 bg-[#1C1614] hover:bg-[#7C2517] text-white font-bold uppercase tracking-wider transition"
                         >
-                          ⬇ Download Facebook Product Catalog Feed (CSV)
+                          Download Facebook Product Catalog Feed (CSV)
                         </button>
                       </div>
                     </div>
@@ -3850,20 +3886,20 @@
                         onClick=${handleTestMetaConnection}
                         class="px-5 py-3 bg-[#1C1614] text-white font-bold uppercase tracking-wider hover:bg-neutral-800 transition"
                       >
-                        ⚡ Send Live Test Event to Meta
+                        Send Live Test Event to Meta
                       </button>
                     </div>
                   </div>
                 </div>
               `}
 
-              <!-- TAB 7: STORE SETTINGS (CLEANED UP — DELIVERY CHARGES MOVED TO PRODUCT EDITOR) -->
+              <!-- TAB 7: STORE SETTINGS -->
               ${adminTab === "settings" && currentAdminProfile.tabs.includes("settings") && html`
                 <div class="space-y-6 text-xs">
                   <div class="bg-white p-5 sm:p-6 border border-[#E6DFD3] space-y-4">
                     <h3 class="font-bold text-sm uppercase text-[#7C2517]">Store Contact, Footer Address & Social Media Links</h3>
                     <div class="p-3 bg-[#FAF7F2] border border-[#E6DFD3] text-[11px] font-semibold text-[#7C2517]">
-                      💡 Note: Delivery Charges (Inside Dhaka, Outside Dhaka & Extra Piece fees) are now configured individually inside each Product under "3. Products".
+                      Note: Delivery Charges & 2-Pc / 3-Pc Free Delivery rules are configured individually inside each Product under "3. Products".
                     </div>
 
                     <div class="grid md:grid-cols-2 gap-4">
@@ -3932,7 +3968,7 @@
                         }}
                         class="w-full py-2.5 bg-[#1C1614] text-white font-bold"
                       >
-                        ⚡ Send Test Email Now
+                        Send Test Email Now
                       </button>
                     </div>
                   </div>
@@ -3951,7 +3987,7 @@
                 </div>
               `}
 
-              <!-- TAB 8: TEAM & ACCESS (WITH EDIT PERMISSIONS OPTION) -->
+              <!-- TAB 8: TEAM & ACCESS -->
               ${adminTab === "team" && currentAdminProfile.isSuperAdmin && html`
                 <div class="space-y-6 text-xs">
                   <div class="bg-emerald-950 text-white p-5 border border-emerald-800 flex flex-wrap justify-between items-center gap-4">
@@ -4004,7 +4040,7 @@
                   >
                     <div class="flex justify-between items-center border-b border-[#E6DFD3] pb-2.5">
                       <h3 class="text-sm font-bold uppercase text-[#7C2517]">
-                        ${editingTeamEmail ? `✎ Editing Access: ${editingTeamEmail}` : "+ Add Team Member"}
+                        ${editingTeamEmail ? `Editing Access: ${editingTeamEmail}` : "+ Add Team Member"}
                       </h3>
                       ${editingTeamEmail && html`
                         <button
@@ -4153,7 +4189,7 @@
                               }}
                               class="px-3.5 py-1.5 bg-[#FAF7F2] border border-[#7C2517] text-[#7C2517] hover:bg-[#7C2517] hover:text-white font-bold transition"
                             >
-                              ✎ Edit Access
+                              Edit Access
                             </button>
                             <button
                               type="button"
@@ -4188,11 +4224,11 @@
             </div>
           `}
 
-          <!-- FULLSCREEN INTERACTIVE PRODUCT PHOTO ZOOM MODAL -->
+          <!-- FULLSCREEN INTERACTIVE PRODUCT PHOTO ZOOM MODAL (RESETS CLEANLY ON CLOSE) -->
           ${zoomModalPhoto && html`
             <div
               class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 select-none"
-              onClick=${() => setZoomModalPhoto("")}
+              onClick=${() => { setZoomModalPhoto(""); setZoomScale(1.8); }}
             >
               <div
                 class="flex items-center gap-2 bg-[#1C1614]/90 border border-white/20 px-4 py-2 rounded-full mb-3 z-10"
@@ -4215,7 +4251,7 @@
                 </button>
                 <button
                   type="button"
-                  onClick=${() => setZoomModalPhoto("")}
+                  onClick=${() => { setZoomModalPhoto(""); setZoomScale(1.8); }}
                   class="ml-2 px-3 py-1 rounded-full bg-[#7C2517] text-white text-xs font-bold uppercase"
                 >
                   Close ✕
@@ -4524,7 +4560,7 @@
             </main>
           `}
 
-          <!-- VIEW 2: PRODUCT DETAIL (WITH IMAGE HOVER/TAP ZOOM, COLOR & SIZE LIVE STOCK, & STOCK-OUT LOCK) -->
+          <!-- VIEW 2: PRODUCT DETAIL (CLEAN FULL-FRAME IMAGE + MINIMAL STOCK ONLY BELOW SELECTED SIZE) -->
           ${view === "product" && selectedProduct && html`
             <div class="max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1 w-full overflow-x-hidden">
               <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -4564,33 +4600,22 @@
 
                 return html`
                   <div class="grid md:grid-cols-12 gap-6 lg:gap-12">
-                    <!-- PRODUCT PHOTO COLUMN WITH HOVER MAGNIFIER & TAP FULLSCREEN ZOOM -->
+                    <!-- PRODUCT PHOTO COLUMN (ALWAYS 100% FULL FRAME — OPENS CLEAN FULLSCREEN MODAL ON TAP) -->
                     <div class="md:col-span-6 space-y-3 min-w-0">
                       <div
-                        class="relative aspect-[3/4] bg-[#F3EFE8] border border-[#E6DFD3] overflow-hidden flex items-center justify-center group ${mainDisplayPhoto ? "cursor-zoom-in" : ""}"
+                        class="relative aspect-[3/4] bg-[#F3EFE8] border border-[#E6DFD3] overflow-hidden flex items-center justify-center ${mainDisplayPhoto ? "cursor-zoom-in" : ""}"
                         onClick=${() => {
                           if (mainDisplayPhoto) {
                             setZoomScale(1.8);
                             setZoomModalPhoto(mainDisplayPhoto);
                           }
                         }}
-                        onMouseMove=${(e) => {
-                          if (!mainDisplayPhoto) return;
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const x = ((e.clientX - rect.left) / rect.width) * 100;
-                          const y = ((e.clientY - rect.top) / rect.height) * 100;
-                          setHoverZoomPos({ active: true, x, y });
-                        }}
-                        onMouseLeave=${() => setHoverZoomPos({ active: false, x: 50, y: 50 })}
                       >
                         ${mainDisplayPhoto ? html`
                           <img
                             src=${mainDisplayPhoto}
                             alt=${selectedProduct.nameEn}
-                            style=${hoverZoomPos.active && !isProductOut
-                              ? { transformOrigin: `${hoverZoomPos.x}% ${hoverZoomPos.y}%`, transform: "scale(1.85)" }
-                              : { transformOrigin: "center center", transform: "scale(1)" }}
-                            class="w-full h-full object-cover transition-transform duration-150 ${isProductOut ? "blur-[2px] opacity-55" : ""}"
+                            class="w-full h-full object-cover ${isProductOut ? "blur-[2px] opacity-55" : ""}"
                           />
                         ` : html`
                           <div class="text-center p-6">
@@ -4640,16 +4665,10 @@
                       `}
                     </div>
 
-                    <!-- PRODUCT DETAILS, LIVE STOCK COUNTERS & ORDER CONTROLS -->
+                    <!-- PRODUCT DETAILS (CLEAN LAYOUT — NO REPEATED STOCK BADGES) -->
                     <div class="md:col-span-6 flex flex-col justify-between min-w-0">
                       <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">SKU: ${selectedProduct.sku}</p>
-                          <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase ${isProductOut ? "bg-red-100 text-red-700" : "bg-emerald-50 text-emerald-800 border border-emerald-200"}">
-                            ${isProductOut ? "⛔ STOCK OUT (0 Pcs)" : `✓ Total Available Stock: ${totalProductStock} Pcs`}
-                          </span>
-                        </div>
-
+                        <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">SKU: ${selectedProduct.sku}</p>
                         <h1 class="text-lg sm:text-2xl font-bold text-[#1C1614] mt-1">${selectedProduct.nameEn}</h1>
 
                         <div class="flex items-baseline gap-3 my-4 pb-4 border-b border-[#E6DFD3]">
@@ -4661,14 +4680,9 @@
 
                         ${!multiPackMode ? html`
                           <div class="mb-5">
-                            <div class="flex justify-between items-center mb-2.5">
-                              <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                                Color: <span class="text-[#7C2517] font-bold">${activeColorObj?.name}</span>
-                              </p>
-                              <span class="text-[11px] font-bold ${activeColorStock > 0 ? "text-emerald-700" : "text-red-600"}">
-                                ${activeColorObj?.name} Stock: ${activeColorStock} Pcs
-                              </span>
-                            </div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2.5">
+                              Color: <span class="text-[#7C2517] font-bold">${activeColorObj?.name}</span>
+                            </p>
                             <div class="flex flex-wrap gap-2.5">
                               ${(selectedProduct.colors || []).map((c, idx) => {
                                 const cStock = getColorTotalStock(c);
@@ -4687,7 +4701,6 @@
                                   >
                                     <span class="w-3.5 h-3.5 rounded-full border border-black/20" style=${{ backgroundColor: c.hex }} />
                                     <span>${c.name}</span>
-                                    <span class="text-[10px] ${cStock <= 0 ? "text-red-600 font-bold" : "text-neutral-500"}">(${cStock})</span>
                                   </button>
                                 `;
                               })}
@@ -4697,13 +4710,14 @@
                           <div class="mb-5 ${sizePromptWarning && !selectedSize ? "p-3 border-2 border-[#7C2517] bg-[#7C2517]/5" : ""}">
                             <div class="flex justify-between items-center mb-2.5">
                               <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                                Select Size: <strong class="text-[#7C2517]">${selectedSize ? `${selectedSize} (${selectedSizeStock} Pcs in stock)` : "Select a Size"}</strong>
+                                Select Size: <strong class="text-[#7C2517]">${selectedSize || "Select a Size"}</strong>
                               </span>
                               <button onClick=${() => setShowSizeChartModal(true)} class="text-xs font-bold underline text-[#7C2517]">
-                                📏 Size Chart
+                                Size Chart
                               </button>
                             </div>
 
+                            <!-- CLEAN SIZE BUTTONS (ONLY SIZE NUMBER INSIDE BUTTON) -->
                             <div class="flex flex-wrap gap-2.5">
                               ${(activeColorObj?.sizes || "30,32,34,36").split(",").map(s => s.trim()).filter(Boolean).map(sz => {
                                 const szStock = getSizeStock(activeColorObj, sz);
@@ -4719,37 +4733,29 @@
                                       setSizePromptWarning(false);
                                       if (productQty > szStock) setProductQty(szStock);
                                     }}
-                                    class="min-w-[54px] px-2.5 py-2 border text-xs font-bold flex flex-col items-center justify-center transition ${isSzOut
+                                    class="w-12 h-11 border text-xs font-bold flex items-center justify-center transition ${isSzOut
                                       ? "border-[#E6DFD3] bg-neutral-100 text-neutral-400 line-through opacity-55 cursor-not-allowed"
                                       : (selectedSize === sz
                                           ? "border-[#7C2517] bg-[#7C2517] text-white shadow-sm"
                                           : "border-[#E6DFD3] bg-white text-[#1C1614] hover:border-[#7C2517]")}"
                                   >
-                                    <span>${sz}</span>
-                                    <span class="text-[9px] font-semibold ${isSzOut ? "text-red-500 no-underline" : (selectedSize === sz ? "text-white/90" : "text-emerald-700")}">
-                                      ${isSzOut ? "Out" : `${szStock} pcs`}
-                                    </span>
+                                    ${sz}
                                   </button>
                                 `;
                               })}
                             </div>
 
                             ${sizePromptWarning && !selectedSize && html`
-                              <p class="text-[11px] font-bold text-[#7C2517] mt-2">↑ Please select an available size first</p>
+                              <p class="text-[11px] font-bold text-[#7C2517] mt-2">↑ Please select a size first</p>
                             `}
 
-                            ${selectedSize && selectedSizeStock > 0 && html`
-                              <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
-                                <span>📦 Available in ${activeColorObj?.name} (Size ${selectedSize}): ${selectedSizeStock} Pcs left</span>
-                              </div>
-                            `}
-
+                            <!-- MINIMAL CLEAN STOCK & FIT BOX SHOWN ONLY AFTER CLICKING A SIZE -->
                             ${selectedSize ? (() => {
                               const fitNote = selectedProduct.sizeDescriptions?.[selectedSize] || DEFAULT_PANT_SIZE_DESCRIPTIONS[selectedSize] || "";
-                              if (!fitNote) return null;
                               return html`
-                                <div class="mt-2.5 p-3 bg-[#F3EFE8] border-l-4 border-[#7C2517] text-xs font-medium text-[#1C1614] leading-relaxed">
-                                  ${fitNote}
+                                <div class="mt-3 p-3 bg-[#F3EFE8] border-l-4 border-[#7C2517] text-xs text-[#1C1614] space-y-1">
+                                  <div class="font-bold text-[#7C2517]">In Stock: ${selectedSizeStock} Pcs</div>
+                                  ${fitNote && html`<div class="font-medium leading-relaxed text-neutral-700">${fitNote}</div>`}
                                 </div>
                               `;
                             })() : null}
@@ -4780,7 +4786,7 @@
                                       }}
                                       class="flex-1 p-2 border border-[#E6DFD3] bg-white font-medium"
                                     >
-                                      ${(selectedProduct.colors || []).map((c, cIdx) => html`<option key=${cIdx} value=${cIdx}>${c.name} (${getColorTotalStock(c)} pcs)</option>`)}
+                                      ${(selectedProduct.colors || []).map((c, cIdx) => html`<option key=${cIdx} value=${cIdx}>${c.name}</option>`)}
                                     </select>
                                     <select
                                       value=${row.size}
@@ -4789,11 +4795,11 @@
                                         copy[rIdx].size = e.target.value;
                                         setMultiPackRows(copy);
                                       }}
-                                      class="w-32 p-2 border border-[#E6DFD3] bg-white font-medium"
+                                      class="w-28 p-2 border border-[#E6DFD3] bg-white font-medium"
                                     >
                                       ${rowSizes.map(s => {
                                         const st = getSizeStock(rowColorObj, s);
-                                        return html`<option key=${s} value=${s} disabled=${st <= 0}>Size ${s} (${st > 0 ? `${st} pcs` : "Out"})</option>`;
+                                        return html`<option key=${s} value=${s} disabled=${st <= 0}>Size ${s}${st <= 0 ? " (Out)" : ""}</option>`;
                                       })}
                                     </select>
                                     <div class="flex items-center border border-[#E6DFD3] bg-white">
@@ -4891,9 +4897,9 @@
                           <p><strong class="text-[#1C1614] uppercase">Specification:</strong> ${selectedProduct.fabricSpecs}</p>
                           <p>
                             <strong class="text-[#1C1614] uppercase">Delivery Charge:</strong>
-                            ${isStrictTrue(selectedProduct.freeDelivery)
+                            ${Number(selectedProduct.freeDeliveryMinQty) === 1 || isStrictTrue(selectedProduct.freeDelivery)
                               ? " FREE Delivery across Bangladesh"
-                              : ` Inside Dhaka: ৳${selectedProduct.insideDhakaCharge ?? 75} | Outside Dhaka: ৳${selectedProduct.outsideDhakaCharge ?? 135}`}
+                              : ` Inside Dhaka: ৳${selectedProduct.insideDhakaCharge ?? 75} | Outside Dhaka: ৳${selectedProduct.outsideDhakaCharge ?? 135}${Number(selectedProduct.freeDeliveryMinQty) >= 2 ? ` (FREE Delivery on ${selectedProduct.freeDeliveryMinQty}+ Pcs!)` : ""}`}
                           </p>
                           <p><strong class="text-[#1C1614] uppercase">Delivery & Exchange:</strong> ${selectedProduct.deliveryText || settings.defaultDeliveryText}</p>
                         </div>
@@ -4933,7 +4939,7 @@
             </div>
           `}
 
-          <!-- VIEW 3: CHECKOUT (WITH PRODUCT-SPECIFIC DELIVERY CHARGE & OPTIONAL CUSTOMER NOTE) -->
+          <!-- VIEW 3: CHECKOUT (MANDATORY MANUAL DELIVERY ZONE SELECTION) -->
           ${view === "checkout" && html`
             <div class="max-w-4xl mx-auto px-3 sm:px-6 py-8 sm:py-10 flex-1 w-full">
               ${confirmedOrder ? html`
@@ -5062,15 +5068,39 @@
                         placeholder="e.g. Call before delivery / Deliver in afternoon"
                       />
                     </div>
-                    <div class="grid grid-cols-2 gap-3 pt-1">
-                      <button type="button" onClick=${() => setCustomerForm({ ...customerForm, zone: "inside" })} class="p-3 border text-xs font-semibold text-left transition ${customerForm.zone !== "outside" ? "border-[#7C2517] bg-[#7C2517]/10 text-[#7C2517]" : "border-[#E6DFD3]"}">
-                        <div>Inside Dhaka</div>
-                        <div class="font-bold mt-0.5">${isFreeDelivery ? "FREE" : `৳ ${insideRate}`}</div>
-                      </button>
-                      <button type="button" onClick=${() => setCustomerForm({ ...customerForm, zone: "outside" })} class="p-3 border text-xs font-semibold text-left transition ${customerForm.zone === "outside" ? "border-[#7C2517] bg-[#7C2517]/10 text-[#7C2517]" : "border-[#E6DFD3]"}">
-                        <div>Outside Dhaka</div>
-                        <div class="font-bold mt-0.5">${isFreeDelivery ? "FREE" : `৳ ${outsideRate}`}</div>
-                      </button>
+
+                    <!-- MANDATORY DELIVERY AREA SELECTION (NO DEFAULT — MUST CLICK) -->
+                    <div class="pt-1 ${zoneError && !hasSelectedZone ? "p-3 border-2 border-red-600 bg-red-50/40" : ""}">
+                      <label class="block text-xs font-bold mb-2 ${zoneError && !hasSelectedZone ? "text-red-600" : "text-[#1C1614]"}">
+                        Select Delivery Area *
+                      </label>
+                      <div class="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick=${() => {
+                            setCustomerForm({ ...customerForm, zone: "inside" });
+                            setZoneError(false);
+                          }}
+                          class="p-3 border text-xs font-semibold text-left transition ${customerForm.zone === "inside" ? "border-[#7C2517] bg-[#7C2517] text-white shadow-sm" : "border-[#E6DFD3] bg-white text-[#1C1614] hover:border-[#7C2517]"}"
+                        >
+                          <div>Inside Dhaka</div>
+                          <div class="font-bold mt-0.5">${insideRate === 0 ? "FREE" : `৳ ${insideRate}`}</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => {
+                            setCustomerForm({ ...customerForm, zone: "outside" });
+                            setZoneError(false);
+                          }}
+                          class="p-3 border text-xs font-semibold text-left transition ${customerForm.zone === "outside" ? "border-[#7C2517] bg-[#7C2517] text-white shadow-sm" : "border-[#E6DFD3] bg-white text-[#1C1614] hover:border-[#7C2517]"}"
+                        >
+                          <div>Outside Dhaka</div>
+                          <div class="font-bold mt-0.5">${outsideRate === 0 ? "FREE" : `৳ ${outsideRate}`}</div>
+                        </button>
+                      </div>
+                      ${zoneError && !hasSelectedZone && html`
+                        <p class="text-[11px] font-bold text-red-600 mt-2">Please select Inside Dhaka or Outside Dhaka to confirm your order.</p>
+                      `}
                     </div>
                   </div>
 
@@ -5098,8 +5128,8 @@
                     <div class="border-t border-[#E6DFD3] pt-4 mt-4 space-y-2 text-xs">
                       <div class="flex justify-between"><span>Subtotal (${totalItemsCount} Pcs)</span><span>৳ ${subtotal}</span></div>
                       <div class="flex justify-between">
-                        <span>Delivery (${customerForm.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka"})</span>
-                        <span class="font-semibold">${deliveryCharge === 0 ? "FREE" : `৳ ${deliveryCharge}`}</span>
+                        <span>Delivery (${!hasSelectedZone ? "Select Area" : (customerForm.zone === "outside" ? "Outside Dhaka" : "Inside Dhaka")})</span>
+                        <span class="font-semibold">${!hasSelectedZone ? "Select Area" : (deliveryCharge === 0 ? "FREE" : `৳ ${deliveryCharge}`)}</span>
                       </div>
                       <div class="flex justify-between text-base font-extrabold text-[#7C2517] pt-2 border-t border-[#E6DFD3]">
                         <span>Total Payable</span>
@@ -5259,7 +5289,7 @@
                             onClick=${() => setIsEditingProfile(true)}
                             class="px-3 py-1.5 bg-[#FAF7F2] border border-[#E6DFD3] hover:border-[#7C2517] text-xs font-bold text-[#7C2517] transition"
                           >
-                            ✎ Edit Profile
+                            Edit Profile
                           </button>
                         </div>
 
@@ -5306,7 +5336,7 @@
                           await db.collection("smart_outfit_customers").doc(loggedInCustomer.phone).set(loggedInCustomer, { merge: true }).catch(() => {});
                         }
                         try { localStorage.setItem("so_v4_logged_customer", JSON.stringify(loggedInCustomer)); } catch {}
-                        setCustomerForm(prev => ({ ...prev, ...loggedInCustomer }));
+                        setCustomerForm(prev => ({ ...prev, ...loggedInCustomer, zone: "" }));
                         setIsEditingProfile(false);
                         notify("✓ Profile Updated Successfully!");
                       }} class="space-y-3.5 text-xs">
@@ -5399,7 +5429,7 @@
 
                 ${trackErrorMsg && html`
                   <div class="mt-5 p-3.5 bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
-                    ⚠️ ${trackErrorMsg}
+                    ${trackErrorMsg}
                   </div>
                 `}
 
@@ -5486,6 +5516,7 @@
                       onClick=${() => {
                         setCartOpen(false);
                         setConfirmedOrder(null);
+                        setZoneError(false);
                         setCleanBrowserUrl("checkout");
                         setView("checkout");
                         window.scrollTo({ top: 0, behavior: "instant" });
